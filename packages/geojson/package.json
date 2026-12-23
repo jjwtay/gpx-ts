@@ -1,6 +1,6 @@
 {
   "name": "@gpx-ts/geojson",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Converts GPX documents of @gpx-ts/parser to GeoJSON and back, with times, heart rate, power and line styles.",
   "keywords": [
     "converter",
@@ -41,9 +41,9 @@
     "postpack": "node ../../scripts/source-condition.ts restore"
   },
   "dependencies": {
-    "@gpx-ts/extensions": "0.0.0",
-    "@gpx-ts/gpx11": "0.0.0",
-    "@gpx-ts/parser": "0.0.0",
+    "@gpx-ts/extensions": "0.1.0",
+    "@gpx-ts/gpx11": "0.1.0",
+    "@gpx-ts/parser": "0.1.0",
     "@types/geojson": "^7946.0.16"
   },
   "engines": {

@@ -9,7 +9,10 @@ npm install @gpx-ts/parser @xmlez/adapter-domparser       # for a web page
 npm install @gpx-ts/parser @xmlez/adapter-fast-xml-parser # for Node.js
 ```
 
-They give the same documents. See
+The packages are ES modules only: load them with `import` or `import()`. There
+is no CommonJS build, and `require` does not work.
+
+The adapters give the same documents. See
 [Choosing an XML adapter](/packages/parser#choosing-an-xml-adapter).
 
 ## Parse a document

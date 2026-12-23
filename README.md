@@ -29,6 +29,9 @@ if (document.version === "1.1") {
 }
 ```
 
+The packages are ES modules only, for `import` and `import()`; `require` does
+not work.
+
 In a web page use `domParserAdapter` of `@xmlez/adapter-domparser`, which uses
 the XML parser of the browser. See
 [Choosing an XML adapter](packages/parser#choosing-an-xml-adapter).

@@ -68,9 +68,11 @@ is `"rte"`. The properties are the same as above.
 - Sensor values go in Garmin's TrackPointExtension: version 1, or version 2 for
   a point with a speed or course. Power goes in Garmin's PowerExtension. Heart
   rate, cadence and power are rounded to whole numbers, as these need.
-- Polygons, other properties and values of the wrong type are left out, and
-  `onReport` is told of each. So is a list in `coordinateProperties` that does
-  not have a value for each position.
+- Polygons, geometries with nothing in them, the `id` of a feature, other
+  properties and values of the wrong type are left out, and `onReport` is told
+  of each. So is a list in `coordinateProperties` that does not have a value for
+  each position.
+- A `bbox` is left out without a report, as it follows from the positions.
 - Times and the ranges of numbers are not checked.
 
 ## Coming from togeojson
