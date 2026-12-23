@@ -1,0 +1,52 @@
+{
+  "name": "@gpx-ts/geojson",
+  "version": "0.0.0",
+  "description": "Converts GPX documents of @gpx-ts/parser to GeoJSON and back, with times, heart rate, power and line styles.",
+  "keywords": [
+    "converter",
+    "geojson",
+    "gps",
+    "gpx",
+    "typescript"
+  ],
+  "homepage": "https://jjwtay.github.io/gpx-ts/packages/geojson",
+  "bugs": "https://github.com/jjwtay/gpx-ts/issues",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jjwtay/gpx-ts.git",
+    "directory": "packages/geojson"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "@gpx-ts/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -b tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "prepack": "node ../../scripts/source-condition.ts strip",
+    "postpack": "node ../../scripts/source-condition.ts restore"
+  },
+  "dependencies": {
+    "@gpx-ts/extensions": "0.0.0",
+    "@gpx-ts/gpx11": "0.0.0",
+    "@gpx-ts/parser": "0.0.0",
+    "@types/geojson": "^7946.0.16"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

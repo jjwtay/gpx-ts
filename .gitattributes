@@ -1,0 +1,3 @@
+# The schemas and the files of others are kept byte for byte.
+schemas/** -text
+packages/parser/tests/fixtures/third-party/** -text
