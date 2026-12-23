@@ -1,0 +1,16 @@
+# @gpx-ts/geojson
+
+## 0.1.0
+
+### Minor Changes
+
+- 4dc06a6: First release: `toGeoJson` converts GPX of either version to GeoJSON with the times, sensor values and line styles, under the names that `@tmcw/togeojson` uses, and `fromGeoJson` converts GeoJSON to GPX 1.1 and reports what GPX has no place for.
+
+### Patch Changes
+
+- Updated dependencies [c671d1c]
+- Updated dependencies [9e2e2d6]
+- Updated dependencies [4dc06a6]
+  - @gpx-ts/extensions@0.1.0
+  - @gpx-ts/gpx11@0.1.0
+  - @gpx-ts/parser@0.1.0
