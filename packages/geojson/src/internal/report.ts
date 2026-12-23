@@ -7,3 +7,15 @@ export type Report = (path: string, message: string) => void;
 export function reportTo(onReport: ((report: GeoJsonReport) => void) | undefined): Report {
   return (path, message) => onReport?.({ path, message });
 }
+
+/** `report`, without telling the same thing about the same path again. */
+export function reportOnce(report: Report): Report {
+  const told = new Set<string>();
+  return (path, message) => {
+    const key = JSON.stringify([path, message]);
+    if (!told.has(key)) {
+      told.add(key);
+      report(path, message);
+    }
+  };
+}

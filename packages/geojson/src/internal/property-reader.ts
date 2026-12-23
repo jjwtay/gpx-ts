@@ -3,7 +3,10 @@ import type { LinkType } from "@gpx-ts/gpx11";
 import { defined } from "./defined.js";
 import type { Report } from "./report.js";
 
-/** Reads properties by name, and reports those that have a value of another type. */
+/**
+ * Reads properties by name, and reports those that have a value of another
+ * type. A property can be read again, for another geometry of the same feature.
+ */
 export interface PropertyReader {
   readonly text: (name: string) => string | undefined;
   /** A finite number. */
@@ -49,10 +52,10 @@ export function propertyReader(properties: unknown, path: string, report: Report
       ([, value]) => value !== null && value !== undefined,
     ),
   );
+  const taken = new Set<string>();
   const take = (name: string): unknown => {
-    const value = values.get(name);
-    values.delete(name);
-    return value;
+    taken.add(name);
+    return values.get(name);
   };
   /** What `convert` makes of the value, or a report when that is nothing. */
   const read = <Value>(
@@ -107,7 +110,9 @@ export function propertyReader(properties: unknown, path: string, report: Report
     unknown: take,
     finish: () => {
       for (const name of values.keys()) {
-        report(`${path}.${name}`, "GPX has no place for this property");
+        if (!taken.has(name)) {
+          report(`${path}.${name}`, "GPX has no place for this property");
+        }
       }
     },
   };

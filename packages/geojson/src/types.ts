@@ -133,7 +133,7 @@ export interface FromGeoJsonOptions {
    */
   readonly metadata?: MetadataType;
   /**
-   * Is called for each geometry, position or property that is left out. An
+   * Is called for each geometry, position, property or `id` that is left out. An
    * error that it throws stops the conversion.
    *
    * @defaultValue None: such things are left out without a sign.

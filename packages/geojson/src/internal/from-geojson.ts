@@ -1,17 +1,25 @@
 import type { Gpx, RteType, TrkType, WptType } from "@gpx-ts/gpx11";
 import type { Gpx11Document } from "@gpx-ts/parser";
-import type { Geometry, Position } from "geojson";
+import type { Feature, Geometry, Position } from "geojson";
 
 import type { FromGeoJsonOptions, GeoJsonInput } from "../types.js";
 import { defined } from "./defined.js";
 import { lineExtensions } from "./line-style.js";
 import { pointValues, type PointValues } from "./point-values.js";
-import { propertyReader } from "./property-reader.js";
-import { reportTo, type Report } from "./report.js";
+import { propertyReader, type PropertyReader } from "./property-reader.js";
+import { reportOnce, reportTo, type Report } from "./report.js";
 import { sensorExtensions } from "./sensor-extensions.js";
 import { SENSOR_NAMES } from "./sensor-names.js";
 
 const FIXES = ["none", "2d", "3d", "dgps", "pps"] as const;
+
+/** What is the same for each geometry of a feature. */
+interface Source {
+  readonly read: PropertyReader;
+  /** Where the properties are. */
+  readonly propertiesPath: string;
+  readonly report: Report;
+}
 
 /** What was converted so far. */
 interface Converted {
@@ -44,9 +52,7 @@ function placeOf(
 
 function addWaypoints(
   positions: readonly (readonly [Position, string])[],
-  properties: unknown,
-  path: string,
-  report: Report,
+  { read, report }: Source,
   { wpt }: Converted,
 ): void {
   const places = positions.flatMap(
@@ -55,7 +61,6 @@ function addWaypoints(
   if (places.length === 0) {
     return;
   }
-  const read = propertyReader(properties, at(path, "properties"), report);
   const sensors = Object.fromEntries(
     SENSOR_NAMES.map(({ one, sensor }) => [sensor, read.number(one)]),
   );
@@ -79,7 +84,6 @@ function addWaypoints(
     dgpsid: read.count("dgpsid"),
     extensions: sensorExtensions(defined(sensors)),
   });
-  read.finish();
   wpt.push(...places.map((place) => ({ ...place, ...values })));
 }
 
@@ -103,15 +107,11 @@ function pointsOf(
 function addLines(
   { type, coordinates }: Extract<Geometry, { type: "LineString" | "MultiLineString" }>,
   geometryPath: string,
-  properties: unknown,
-  path: string,
-  report: Report,
+  { read, propertiesPath, report }: Source,
   { rte, trk }: Converted,
 ): void {
   const isMulti = type === "MultiLineString";
   const lines = isMulti ? coordinates : [coordinates];
-  const propertiesPath = at(path, "properties");
-  const read = propertyReader(properties, propertiesPath, report);
   const values = pointValues(
     read.unknown("coordinateProperties"),
     lines,
@@ -120,6 +120,9 @@ function addLines(
     report,
   );
   const coordinatesPath = at(geometryPath, "coordinates");
+  if (lines.length === 0) {
+    report(coordinatesPath, "there are no lines in this geometry");
+  }
   const segments = lines.flatMap((line, index) => {
     const linePath = isMulti ? `${coordinatesPath}[${index}]` : coordinatesPath;
     const points = pointsOf(line, values[index] ?? [], linePath, report);
@@ -144,7 +147,6 @@ function addLines(
     type: read.text("type"),
     extensions: lineExtensions(read),
   });
-  read.finish();
   if (gpxType === "rte" && !isMulti) {
     rte.push({ ...common, rtept: first });
     return;
@@ -155,37 +157,40 @@ function addLines(
   trk.push({ ...common, trkseg: segments.map((trkpt) => ({ trkpt })) });
 }
 
-/** Adds what `geometry` has, with the properties of the feature at `path`. */
+/** Adds what `geometry` has, with the properties of `source`. */
 function addGeometry(
   geometry: Geometry | null,
   geometryPath: string,
-  properties: unknown,
-  path: string,
-  report: Report,
+  source: Source,
   converted: Converted,
 ): void {
+  const { report } = source;
   const coordinatesPath = at(geometryPath, "coordinates");
   switch (geometry?.type) {
     case "Point":
-      addWaypoints([[geometry.coordinates, coordinatesPath]], properties, path, report, converted);
+      addWaypoints([[geometry.coordinates, coordinatesPath]], source, converted);
       break;
     case "MultiPoint":
+      if (geometry.coordinates.length === 0) {
+        report(coordinatesPath, "there are no positions in this geometry");
+      }
       addWaypoints(
         geometry.coordinates.map((position, index) => [position, `${coordinatesPath}[${index}]`]),
-        properties,
-        path,
-        report,
+        source,
         converted,
       );
       break;
     case "LineString":
     case "MultiLineString":
-      addLines(geometry, geometryPath, properties, path, report, converted);
+      addLines(geometry, geometryPath, source, converted);
       break;
     case "GeometryCollection":
+      if (geometry.geometries.length === 0) {
+        report(at(geometryPath, "geometries"), "there are no geometries in this collection");
+      }
       for (const [index, part] of geometry.geometries.entries()) {
         const partPath = at(geometryPath, `geometries[${index}]`);
-        addGeometry(part, partPath, properties, path, report, converted);
+        addGeometry(part, partPath, source, converted);
       }
       break;
     default:
@@ -193,6 +198,34 @@ function addGeometry(
         geometryPath,
         `GPX has no place for ${geometry?.type ?? "a feature without a geometry"}`,
       );
+  }
+}
+
+/** Adds the feature at `path`, and reports what no geometry of it has a place for. */
+function addFeature(
+  {
+    geometry,
+    properties,
+    id,
+  }: Pick<Feature<Geometry | null, object | null>, "geometry" | "properties" | "id">,
+  path: string,
+  outerReport: Report,
+  converted: Converted,
+): void {
+  // The geometries of a collection share the properties, and what is wrong with them.
+  const report = reportOnce(outerReport);
+  const propertiesPath = at(path, "properties");
+  const read = propertyReader(properties, propertiesPath, report);
+  const count = () => converted.wpt.length + converted.rte.length + converted.trk.length;
+  const before = count();
+  addGeometry(geometry, at(path, "geometry"), { read, propertiesPath, report }, converted);
+  // Of a feature that is left out as a whole, only the geometry is reported.
+  if (count() === before) {
+    return;
+  }
+  read.finish();
+  if (id !== undefined) {
+    report(at(path, "id"), "GPX has no place for the id of a feature");
   }
 }
 
@@ -208,9 +241,11 @@ function addGeometry(
  *   heart rate, cadence and power rounded to whole numbers, and the style of a
  *   line in that of TopoGrafix.
  *
- * `onReport` is told of all that is left out: polygons, positions that are not
- * finite numbers, other properties, and values of the wrong type. Times and the
- * ranges of numbers are not checked.
+ * `onReport` is told of what is left out: polygons, geometries with nothing in
+ * them, positions that are not finite numbers, the `id` of a feature, other
+ * properties, and values of the wrong type. Of a feature that is left out as a
+ * whole, only the geometry is reported, and a `bbox` never is, as it follows
+ * from the positions. Times and the ranges of numbers are not checked.
  *
  * @param input - A geometry, a feature or a collection of features. It is not changed.
  * @param options - See {@link FromGeoJsonOptions}.
@@ -233,14 +268,15 @@ export function fromGeoJson(
   const report = reportTo(onReport);
   const converted: Converted = { wpt: [], rte: [], trk: [] };
   if (input.type === "FeatureCollection") {
-    for (const [index, { geometry, properties }] of input.features.entries()) {
-      const path = `features[${index}]`;
-      addGeometry(geometry, `${path}.geometry`, properties, path, report, converted);
+    for (const [index, feature] of input.features.entries()) {
+      addFeature(feature, `features[${index}]`, report, converted);
     }
   } else if (input.type === "Feature") {
-    addGeometry(input.geometry, "geometry", input.properties, "", report, converted);
+    addFeature(input, "", report, converted);
   } else {
-    addGeometry(input, "", undefined, "", report, converted);
+    const propertiesPath = "properties";
+    const read = propertyReader(undefined, propertiesPath, report);
+    addGeometry(input, "", { read, propertiesPath, report }, converted);
   }
   const { wpt, rte, trk } = converted;
   const gpx: Gpx = {

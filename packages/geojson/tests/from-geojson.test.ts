@@ -275,6 +275,43 @@ describe("fromGeoJson", () => {
     ]);
   });
 
+  it.each([
+    ["MultiPoint", { type: "MultiPoint", coordinates: [] }, "coordinates"],
+    ["LineString", { type: "LineString", coordinates: [] }, "coordinates"],
+    ["MultiLineString", { type: "MultiLineString", coordinates: [] }, "coordinates"],
+    ["GeometryCollection", { type: "GeometryCollection", geometries: [] }, "geometries"],
+  ] satisfies [string, Geometry, string][])("reports an empty %s", (_type, geometry, key) => {
+    expect(convert(geometry).paths).toEqual([key]);
+    const { gpx, paths } = convert(feature(geometry, { name: "a" }));
+    expect(gpx).not.toHaveProperty("wpt");
+    expect(gpx).not.toHaveProperty("trk");
+    expect(paths).toEqual([`geometry.${key}`]);
+  });
+
+  it("reports a property of a collection only when no geometry in it has a place for it", () => {
+    const { gpx, paths } = convert(
+      feature(
+        {
+          type: "GeometryCollection",
+          geometries: [{ type: "Point", coordinates: [2, 1] }, line(), line()],
+        },
+        { name: 5, sym: "Flag", stroke: "#ff0000", _gpxType: "trk", color: "red" },
+      ),
+    );
+    expect(gpx.wpt?.[0]?.sym).toBe("Flag");
+    expect(gpx.trk?.map(({ extensions }) => extensions?.content?.length)).toEqual([1, 1]);
+    expect(paths.toSorted()).toEqual(["properties.color", "properties.name"]);
+  });
+
+  it("reports the id of a feature, but not a bbox, which the positions give", () => {
+    const point = feature({ type: "Point", coordinates: [2, 1] });
+    const input = { ...point, id: 0, bbox: [2, 1, 2, 1] } satisfies GeoJsonInput;
+    expect(convert(input).paths).toEqual(["id"]);
+    expect(convert({ type: "FeatureCollection", features: [point, input] }).paths).toEqual([
+      "features[1].id",
+    ]);
+  });
+
   it("does not change its input", () => {
     const input = feature(line(), { name: "a" });
     const copy = structuredClone(input);
