@@ -2,7 +2,8 @@
  * Generates the API reference pages of the documentation site from the
  * TSDoc comments in each package's source.
  *
- * Each package's public API is what its `src/index.ts` exports. The exports
+ * The public API is what each package's `src/index.ts` exports, and the other
+ * entry points of `@gpx-ts/extensions`. The exports
  * are read with the TypeScript 7 API (`typescript/sync`), following
  * re-exports to the declarations, and each doc comment is read as written,
  * so `{@link}` references become links between pages.
@@ -17,7 +18,7 @@ import { writeApiDocs } from "./api/write.ts";
 
 export { extractApi } from "./api/extract.ts";
 export type * from "./api/model.ts";
-export { API_PACKAGES, REPOSITORY } from "./api/packages.ts";
+export { API_PACKAGES, API_PAGES, REPOSITORY } from "./api/packages.ts";
 export { renderApiPage } from "./api/render.ts";
 export { isGenerated, undocumented } from "./api/undocumented.ts";
 export { writeApiDocs } from "./api/write.ts";

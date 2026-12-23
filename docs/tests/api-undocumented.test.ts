@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  API_PACKAGES,
+  API_PAGES,
   type ApiExport,
   extractApi,
   isGenerated,
@@ -41,7 +41,7 @@ describe("undocumented", () => {
   });
 
   it("finds none in the gpx-ts packages", () => {
-    const missing = extractApi(API_PACKAGES, { root: ROOT }).flatMap((entry) =>
+    const missing = extractApi(API_PAGES, { root: ROOT }).flatMap((entry) =>
       undocumented(entry).map((name) => `${entry.name}: ${name}`),
     );
     expect(missing).toEqual([]);

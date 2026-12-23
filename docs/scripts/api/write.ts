@@ -4,14 +4,14 @@ import path from "node:path";
 
 import { extractApi } from "./extract.ts";
 import type { ApiPackage, ApiPackageEntry } from "./model.ts";
-import { API_PACKAGES, REPOSITORY } from "./packages.ts";
+import { API_PAGES, REPOSITORY } from "./packages.ts";
 import { renderApiPage } from "./render.ts";
 import { undocumented } from "./undocumented.ts";
 
-/** Writes `docs/api/<slug>.md` for every package and an index page. */
+/** Writes `docs/api/<slug>.md` for every page and an index of them. */
 export async function writeApiDocs(
   root: string,
-  entries: readonly ApiPackageEntry[] = API_PACKAGES,
+  entries: readonly ApiPackageEntry[] = API_PAGES,
 ): Promise<{ readonly packages: readonly ApiPackage[]; readonly missing: readonly string[] }> {
   const packages = extractApi(entries, { root });
   const out = path.join(root, "docs/api");

@@ -9,6 +9,12 @@ export interface ApiPackageEntry {
   /** The package directory, relative to the repository root. */
   readonly dir: string;
   /**
+   * The source of the entry point, relative to `dir`.
+   *
+   * @defaultValue `"src/index.ts"`
+   */
+  readonly entry?: string;
+  /**
    * Sections for exports declared in particular files (relative to `dir`),
    * listed after the usual Functions, Classes, Constants, Interfaces and Types.
    */

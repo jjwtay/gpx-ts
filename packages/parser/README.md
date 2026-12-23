@@ -69,8 +69,16 @@ const xml = buildGpx(
 ## Extensions
 
 Elements of other schemas, such as the heart rate that a Garmin device
-records, are kept as XML nodes and written back as they were. GPX 1.1 has them
-in `<extensions>`:
+records, are kept as XML nodes and written back as they were.
+[`@gpx-ts/extensions`](../extensions) gives typed values for the common ones:
+
+```ts
+import { sensorsOf } from "@gpx-ts/extensions";
+
+const { heartRate, cadence, power } = sensorsOf(point);
+```
+
+The nodes themselves are in `<extensions>` in GPX 1.1:
 
 ```ts
 import { getChildren, getTagName, isXmlText } from "@xmlez/adapter";

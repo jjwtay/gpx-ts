@@ -3,11 +3,12 @@
 gpx-ts is a set of TypeScript packages for GPX, the XML format in which GPS
 devices and apps exchange waypoints, routes and tracks.
 
-| Package                              | What it is                                   |
-| ------------------------------------ | -------------------------------------------- |
-| [`@gpx-ts/parser`](/packages/parser) | Parses GPX into typed objects, and builds it |
-| [`@gpx-ts/gpx11`](/packages/gpx11)   | Types for GPX 1.1                            |
-| [`@gpx-ts/gpx10`](/packages/gpx10)   | Types for GPX 1.0                            |
+| Package                                      | What it is                                                        |
+| -------------------------------------------- | ----------------------------------------------------------------- |
+| [`@gpx-ts/parser`](/packages/parser)         | Parses GPX into typed objects, and builds it                      |
+| [`@gpx-ts/extensions`](/packages/extensions) | Reads and writes extensions: heart rate, power, styles, geocaches |
+| [`@gpx-ts/gpx11`](/packages/gpx11)           | Types for GPX 1.1                                                 |
+| [`@gpx-ts/gpx10`](/packages/gpx10)           | Types for GPX 1.0                                                 |
 
 The types are not written by hand. They are generated from the published
 XML Schemas with [`@xmlez/xsd-codegen`](https://jjwtay.github.io/xmlez/packages/xsd-codegen),

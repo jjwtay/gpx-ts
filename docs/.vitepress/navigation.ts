@@ -1,7 +1,7 @@
 /** The site's navigation bar and sidebar. */
 import type { DefaultTheme } from "vitepress";
 
-import { API_PACKAGES } from "../scripts/api.ts";
+import { API_PACKAGES, API_PAGES } from "../scripts/api.ts";
 
 const guideItems: DefaultTheme.SidebarItem[] = [
   { text: "Introduction", link: "/guide/introduction" },
@@ -24,7 +24,7 @@ const packageNavItems: DefaultTheme.NavItemWithLink[] = API_PACKAGES.map((entry)
 
 const apiItems: DefaultTheme.SidebarItem[] = [
   { text: "Overview", link: "/api/" },
-  ...API_PACKAGES.map((entry) => ({ text: entry.name, link: `/api/${entry.slug}` })),
+  ...API_PAGES.map((entry) => ({ text: entry.name, link: `/api/${entry.slug}` })),
 ];
 
 export const nav: DefaultTheme.NavItem[] = [

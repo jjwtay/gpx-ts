@@ -46,6 +46,17 @@ Real files are often not quite valid GPX. `parseGpx` forgives the common
 differences, and can be told not to, or to read on past errors. See
 [Files that are not valid GPX](/guide/read-options).
 
+## Read heart rate and power
+
+GPX has no place for them, so devices put them in extensions, each in its own
+way. [`@gpx-ts/extensions`](/packages/extensions) finds them:
+
+```ts
+import { sensorsOf } from "@gpx-ts/extensions";
+
+const { heartRate, cadence, power, temperature } = sensorsOf(point);
+```
+
 ## Build a document
 
 ```ts

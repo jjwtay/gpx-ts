@@ -6,6 +6,7 @@ This repository houses the `@gpx-ts` packages: TypeScript types generated from t
 
 - **`@gpx-ts/gpx10`** (`packages/gpx10`): types for GPX 1.0. Types only.
 - **`@gpx-ts/gpx11`** (`packages/gpx11`): types for GPX 1.1. Types only.
+- **`@gpx-ts/extensions`** (`packages/extensions`): reads and writes the elements that other schemas add to GPX, and `sensorsOf`, which finds heart rate, power and so on in any of them. One entry point per version of a schema, such as `@gpx-ts/extensions/garmin-trackpoint-v1`.
 - **`@gpx-ts/parser`** (`packages/parser`): parses and builds GPX, choosing the version from the document. Its entry points `@gpx-ts/parser/gpx10` and `@gpx-ts/parser/gpx11` handle one version each.
 
 ## Tech Stack & Tooling
@@ -23,6 +24,7 @@ This repository houses the `@gpx-ts` packages: TypeScript types generated from t
 ├── packages/
 │   ├── gpx10/                # Types: GPX 1.0
 │   ├── gpx11/                # Types: GPX 1.1
+│   ├── extensions/           # Extensions: Garmin, TopoGrafix, Groundspeak
 │   └── parser/               # Parser and builder for both
 │       ├── src/
 │       │   ├── index.ts      # Public API entry point (re-exports only)
@@ -34,7 +36,7 @@ This repository houses the `@gpx-ts` packages: TypeScript types generated from t
 │       ├── package.json
 │       └── tsconfig.json
 ├── .changeset/               # Pending release notes (changesets) and their configuration
-├── schemas/                  # Unmodified copies of the XML Schemas, as <host>/<path> of their URL
+├── schemas/                  # Unmodified copies of the XML Schemas, as <host>/<path> of their URL (those of extensions are downloaded)
 ├── scripts/                  # Repository tooling: `generate.ts` and its modules, with tests
 ├── docs/                     # Documentation site (VitePress), deployed to GitHub Pages
 ├── package.json              # Root workspace configuration & shared devDependencies
@@ -45,7 +47,7 @@ This repository houses the `@gpx-ts` packages: TypeScript types generated from t
 - **All Packages in `packages/*`:** Every workspace package must reside inside `packages/*`. Do not place source packages at the repository root.
 - **Few, Cohesive Packages:** Keep cohesive modules together inside the package they belong to rather than fragmenting features across new packages unless explicitly requested.
 - **Small Files:** Each hand-written file holds a single idea or feature, or a small group of related ones. Split a file that grows beyond that.
-- **Generated Code:** Everything under `packages/*/src/generated/` is written by `npm run generate` from `schemas/` and committed. The copies in `schemas/` stay as published: what has to change before generating goes in `scripts/generate/schema-amendments.ts`. Never edit generated code by hand; change `scripts/generate/` or the schemas and regenerate. `npm run generate:check` fails when it is out of date. Generated modules are exempt from `oxfmt`, `oxlint` and the doc-comment rule.
+- **Generated Code:** Everything under `packages/*/src/generated/` is written by `npm run generate` from `schemas/` and committed. The schemas of extensions do not state their terms, so they are not in `schemas/`: they are downloaded, checked against pinned hashes and cached in `node_modules/.cache/`. The copies in `schemas/` stay as published: what has to change before generating goes in `scripts/generate/schema-amendments.ts`. Never edit generated code by hand; change `scripts/generate/` or the schemas and regenerate. `npm run generate:check` fails when it is out of date. Generated modules are exempt from `oxfmt`, `oxlint` and the doc-comment rule.
 - **One Types Package per GPX Version:** GPX 1.0 and 1.1 have different namespaces and structures, so they never share a types package. Code that works with both belongs in `@gpx-ts/parser`.
 - **Public Entry Points:** Re-export all public APIs explicitly from each package's `src/index.ts` and avoid deep relative imports across package boundaries.
 - **No Circular Dependencies:** Prevent circular imports both within a package's `src/` and between packages in `packages/*`.
@@ -75,6 +77,7 @@ Every feature, bug fix, or refactor **must** follow the **Red-Green-Refactor** c
 
 - **The Namespace Decides the Version:** The `version` attribute is only used for a document without a GPX namespace.
 - **Forgive in Reading, Not in Writing:** Differences from the schema that real files have are handled by the read options (`GpxReadOptions`), on by default and off in `strictReadOptions`. Whatever is filled in or left out is reported to `onReport`.
+- **One Entry Point per Extension Schema:** A new schema, or a new version of one, is a new target in `scripts/generate/targets.ts` and a new entry point of `@gpx-ts/extensions`, not a new package. When it has sensor values, `sensorsOf` reads them too.
 - **Never Lose Extensions:** Foreign elements (`<extensions>` in GPX 1.1, inline in GPX 1.0) must survive parsing and building.
 - **Fixtures Are Valid:** The files in `packages/parser/tests/fixtures/gpx/` validate against their schema, apart from the foreign elements in the GPX 1.0 file, for which its strict wildcard wants a schema. Each has every element of its version. Files written by others are added only when their license allows redistribution, with that license beside them.
 

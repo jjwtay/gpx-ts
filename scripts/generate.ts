@@ -1,6 +1,6 @@
 /**
- * Generates the types of each GPX version from its schema, and the parser of
- * each version from those types.
+ * Generates the types of each GPX version and extension from its schema, and
+ * its parser from those types.
  *
  * Run `npm run generate` after changing a schema or updating `@xmlez/*`. With
  * `--check` (`npm run generate:check`) nothing is written, and the exit code is
@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 
 import { emit } from "./generate/output.ts";
 import { generateParserModule } from "./generate/parser-module.ts";
-import { TARGETS, targetFiles } from "./generate/targets.ts";
+import { TARGETS } from "./generate/targets.ts";
 import { generateTypesModule } from "./generate/types-module.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -29,11 +29,10 @@ async function update(file: string, code: string): Promise<boolean> {
 }
 
 for (const target of TARGETS) {
-  const files = targetFiles(target);
-  const typesCurrent = await update(files.types, await generateTypesModule(target, root));
+  const typesCurrent = await update(target.types, await generateTypesModule(target, root));
   // The parser is generated from the types on disk, which `--check` leaves out of date.
   if (typesCurrent || !check) {
-    await update(files.parser, generateParserModule(target, root));
+    await update(target.parser, generateParserModule(target, root));
   }
 }
 

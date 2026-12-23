@@ -21,6 +21,10 @@ features:
     details: parseGpx reads a document as GPX 1.0 or GPX 1.1, and tells you which. buildGpx writes it back, extensions included.
     link: /packages/parser
     linkText: "@gpx-ts/parser"
+  - title: Heart rate, power and more
+    details: sensorsOf reads what a device measured, from the extensions of Garmin, Strava and others. Styles and geocaches have typed readers and writers too.
+    link: /packages/extensions
+    linkText: "@gpx-ts/extensions"
   - title: GPX 1.1
     details: Types for every element of GPX 1.1, generated from the schema.
     link: /packages/gpx11

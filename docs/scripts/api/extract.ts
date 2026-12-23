@@ -11,7 +11,7 @@ import type { ApiExport, ApiPackage, ApiPackageEntry, ExtractApiOptions } from "
 import { kindOf, signatureOf, statementOf } from "./signature.ts";
 
 /**
- * Reads the exports of each package's `src/index.ts`, with one TypeScript
+ * Reads the exports of each entry point, with one TypeScript
  * program for all of them.
  */
 export function extractApi(
@@ -21,7 +21,9 @@ export function extractApi(
   const api = new API({ cwd: options.root });
   try {
     const config = api.parseConfigFile(path.join(options.root, "tsconfig.json"));
-    const indexFiles = entries.map((entry) => path.join(options.root, entry.dir, "src/index.ts"));
+    const indexFiles = entries.map((entry) =>
+      path.join(options.root, entry.dir, entry.entry ?? "src/index.ts"),
+    );
     const program = api.createProgram(indexFiles, config.options);
     const project = program.getProject();
     return entries.map((entry, index) => {

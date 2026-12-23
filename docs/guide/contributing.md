@@ -35,9 +35,17 @@ The schemas in `schemas/<host>/<path>` are unmodified copies of the published
 files, laid out by their URL. To add a schema, save it at the path of its URL
 and add a target to `scripts/generate/targets.ts`.
 
+The schemas of the extensions do not say under which terms they can be copied,
+so they are not in the repository. `npm run generate` and
+`npm run generate:check` download them the first time and keep them in
+`node_modules/.cache/`, so they need the network once after each `npm ci`. The
+SHA-256 of each is pinned in `scripts/generate/downloaded-schemas.ts`, and
+generation fails when the published file is another one.
+
 Where a schema needs a change before the types are generated,
 `scripts/generate/schema-amendments.ts` makes it, and the copy stays as
-published. So far that is the prefix `gpx` for the namespace of GPX 1.1.
+published. So far that is only the prefix that
+the builders write, such as `gpxtpx`.
 
 ## Releasing
 

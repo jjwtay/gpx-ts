@@ -9,11 +9,12 @@ something up in the [API reference](https://jjwtay.github.io/gpx-ts/api/).
 
 ## Packages
 
-| Package                             | What it is                                   |
-| ----------------------------------- | -------------------------------------------- |
-| [`@gpx-ts/parser`](packages/parser) | Parses GPX into typed objects, and builds it |
-| [`@gpx-ts/gpx11`](packages/gpx11)   | Types for GPX 1.1                            |
-| [`@gpx-ts/gpx10`](packages/gpx10)   | Types for GPX 1.0                            |
+| Package                                     | What it is                                                        |
+| ------------------------------------------- | ----------------------------------------------------------------- |
+| [`@gpx-ts/parser`](packages/parser)         | Parses GPX into typed objects, and builds it                      |
+| [`@gpx-ts/extensions`](packages/extensions) | Reads and writes extensions: heart rate, power, styles, geocaches |
+| [`@gpx-ts/gpx11`](packages/gpx11)           | Types for GPX 1.1                                                 |
+| [`@gpx-ts/gpx10`](packages/gpx10)           | Types for GPX 1.0                                                 |
 
 ```ts
 import { fastXmlParserAdapter } from "@xmlez/adapter-fast-xml-parser";
@@ -31,6 +32,15 @@ In a web page use `domParserAdapter` of `@xmlez/adapter-domparser`, which uses
 the XML parser of the browser. See
 [Choosing an XML adapter](packages/parser#choosing-an-xml-adapter).
 
+Heart rate, power and the like are in extensions of other schemas.
+`@gpx-ts/extensions` reads them, whichever device wrote the file:
+
+```ts
+import { sensorsOf } from "@gpx-ts/extensions";
+
+const { heartRate, power } = sensorsOf(point);
+```
+
 Files that are not quite valid GPX are read too, such as one without a
 namespace or a `creator`. Pass `{ read: strictReadOptions }` to forgive
 nothing; see [`@gpx-ts/parser`](packages/parser#files-that-are-not-valid-gpx).
@@ -38,7 +48,8 @@ nothing; see [`@gpx-ts/parser`](packages/parser#files-that-are-not-valid-gpx).
 ## How it is put together
 
 - `schemas/` holds unmodified copies of the published XML Schemas, laid out
-  by their URL.
+  by their URL. Those of the extensions do not say under which terms they can be
+  copied, so `npm run generate` downloads them.
 - `npm run generate` writes the types of each version from its schema with
   [`@xmlez/xsd-codegen`](https://github.com/jjwtay/xmlez), into
   `packages/<version>/src/generated/`, and the parser of each version from
