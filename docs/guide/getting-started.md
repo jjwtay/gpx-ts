@@ -42,6 +42,9 @@ const points = (document.gpx.trk ?? [])
   .map(({ lat, lon }) => [lon, lat]);
 ```
 
+To have one set of types for both versions, use
+[`toGpx11(document)`](/packages/parser#converting-gpx-1-0-to-gpx-1-1).
+
 Real files are often not quite valid GPX. `parseGpx` forgives the common
 differences, and can be told not to, or to read on past errors. See
 [Files that are not valid GPX](/guide/read-options).

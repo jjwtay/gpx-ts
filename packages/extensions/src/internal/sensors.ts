@@ -13,9 +13,13 @@ const GPX_10 = "http://www.topografix.com/GPX/1/0";
 const GPX_11 = "http://www.topografix.com/GPX/1/1";
 
 /** The elements that have the values in them. */
-const CONTAINERS: ReadonlySet<string> = new Set(
-  [TRACK_POINT_V1, TRACK_POINT_V2, GPX_EXTENSIONS_V3].map((uri) => `{${uri}}TrackPointExtension`),
-);
+const CONTAINERS: ReadonlySet<string> = new Set([
+  ...[TRACK_POINT_V1, TRACK_POINT_V2, GPX_EXTENSIONS_V3].map(
+    (uri) => `{${uri}}TrackPointExtension`,
+  ),
+  // In no schema, but written by some programs around <PowerInWatts>.
+  ...[TRACK_POINT_V1, TRACK_POINT_V2, POWER_V1].map((uri) => `{${uri}}PowerExtension`),
+]);
 
 function trackPoint(namespace: string): readonly (readonly [string, keyof Sensors])[] {
   return [
@@ -26,8 +30,13 @@ function trackPoint(namespace: string): readonly (readonly [string, keyof Sensor
     [`{${namespace}}cad`, "cadence"],
     [`{${namespace}}speed`, "speed"],
     [`{${namespace}}course`, "course"],
+    // Not in the schema: see CONTAINERS.
+    [`{${namespace}}PowerInWatts`, "power"],
   ];
 }
+
+/** Strava has a `<power>` like this, and Apple Health a `<speed>` and `<course>`. */
+const BARE_NAMES = ["power", "speed", "course"] as const;
 
 const VALUES: ReadonlyMap<string, keyof Sensors> = new Map([
   ...trackPoint(TRACK_POINT_V1),
@@ -38,10 +47,10 @@ const VALUES: ReadonlyMap<string, keyof Sensors> = new Map([
   [`{${GPX_DATA}}hr`, "heartRate"],
   [`{${GPX_DATA}}cadence`, "cadence"],
   [`{${GPX_DATA}}temp`, "temperature"],
-  // Strava and others write <power> without a namespace of its own.
-  ["power", "power"],
-  [`{${GPX_10}}power`, "power"],
-  [`{${GPX_11}}power`, "power"],
+  // Of no schema: some programs write these without a namespace of their own.
+  ...["", `{${GPX_10}}`, `{${GPX_11}}`].flatMap((namespace) =>
+    BARE_NAMES.map((name): [string, keyof Sensors] => [`${namespace}${name}`, name]),
+  ),
 ]);
 
 type Found = { -readonly [Key in keyof Sensors]: Sensors[Key] };
@@ -76,7 +85,8 @@ function collect(nodes: readonly XmlNode[], outer: Scope, found: Found): void {
  * - Garmin's TrackPointExtension v1 and v2, PowerExtension v1, and the
  *   TrackPointExtension of GpxExtensions v3;
  * - Cluetrust's gpxdata: `hr`, `cadence` and `temp`;
- * - a `<power>` element that is in no schema, as Strava writes it;
+ * - `<power>`, `<speed>` and `<course>` elements that are in no schema, as in
+ *   files of Strava and Apple Health;
  * - the `<speed>` and `<course>` of a GPX 1.0 track point.
  *
  * Where a point has the same value twice, the first is taken, and the

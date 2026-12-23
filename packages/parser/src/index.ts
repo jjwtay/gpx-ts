@@ -5,8 +5,10 @@ export { buildGpx } from "./internal/build.js";
 export { detectGpxVersion } from "./internal/detect.js";
 export { parseGpx } from "./internal/parse.js";
 export { defaultReadOptions, strictReadOptions } from "./internal/read-options.js";
+export { toGpx11 } from "./internal/to-gpx11.js";
 export type {
   BuildGpxOptions,
+  ConversionReport,
   Gpx10Document,
   Gpx11Document,
   GpxDocument,
@@ -14,4 +16,5 @@ export type {
   GpxReadReport,
   GpxVersion,
   ParseGpxOptions,
+  ToGpx11Options,
 } from "./types.js";

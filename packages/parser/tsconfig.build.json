@@ -11,6 +11,7 @@
   },
   "include": ["src/**/*.ts"],
   "references": [
+    { "path": "../extensions/tsconfig.build.json" },
     {
       "path": "../gpx10/tsconfig.build.json"
     },

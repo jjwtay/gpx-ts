@@ -3,6 +3,7 @@ import type { XmlAdapter } from "@xmlez/adapter";
 
 import { buildGpx as buildGenerated } from "../generated/gpx10.xml.js";
 import type { BuildGpxOptions } from "../types.js";
+import { hoistingAdapter } from "./hoist.js";
 import { writeOptions } from "./write-options.js";
 
 /**
@@ -24,5 +25,9 @@ import { writeOptions } from "./write-options.js";
  * ```
  */
 export function buildGpx(gpx: Gpx, adapter: XmlAdapter, options?: BuildGpxOptions): string {
-  return buildGenerated({ ...gpx, version: "1.0" }, adapter, writeOptions("1.0", options));
+  return buildGenerated(
+    { ...gpx, version: "1.0" },
+    hoistingAdapter(adapter),
+    writeOptions("1.0", options),
+  );
 }

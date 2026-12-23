@@ -52,6 +52,7 @@
     "postpack": "node ../../scripts/source-condition.ts restore"
   },
   "dependencies": {
+    "@gpx-ts/extensions": "0.0.0",
     "@gpx-ts/gpx10": "0.0.0",
     "@gpx-ts/gpx11": "0.0.0",
     "@xmlez/adapter": "^0.12.0"

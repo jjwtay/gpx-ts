@@ -45,6 +45,9 @@ Files that are not quite valid GPX are read too, such as one without a
 namespace or a `creator`. Pass `{ read: strictReadOptions }` to forgive
 nothing; see [`@gpx-ts/parser`](packages/parser#files-that-are-not-valid-gpx).
 
+`toGpx11` converts a GPX 1.0 document, so that a program can work with the types
+of GPX 1.1 only.
+
 ## How it is put together
 
 - `schemas/` holds unmodified copies of the published XML Schemas, laid out
@@ -77,5 +80,7 @@ The conventions are in [AGENTS.md](AGENTS.md). Releases are versioned with
 
 ## License
 
-[MIT](LICENSE). It covers the code of this repository, and not the XML Schemas
-in `schemas/`, which are the work of [TopoGrafix](https://www.topografix.com/gpx.asp).
+[MIT](LICENSE). It covers the code of this repository, and not what
+others wrote: the XML Schemas in `schemas/`, of
+[TopoGrafix](https://www.topografix.com/gpx.asp), and the GPX files in
+`packages/parser/tests/fixtures/third-party/`, which have their license beside them.

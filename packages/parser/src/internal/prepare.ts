@@ -10,6 +10,7 @@ import {
 } from "@xmlez/adapter";
 
 import type { GpxReadReport, GpxVersion, ParseGpxOptions } from "../types.js";
+import { mergedExtensions } from "./merge-extensions.js";
 import { GPX_NAMESPACES } from "./namespace.js";
 import { defaultReadOptions } from "./read-options.js";
 import { aliased, rootOf } from "./root.js";
@@ -64,7 +65,7 @@ export function prepare(
   version: GpxVersion,
   { read = defaultReadOptions, errors, onReport }: ParseGpxOptions = {},
 ): Prepared {
-  const { root: mode = "exact", namespaceAliases = {}, emptyScalars } = read;
+  const { root: mode = "exact", namespaceAliases = {}, emptyScalars, repeatedExtensions } = read;
   const { name, namespace, attributes } = rootOf(document);
   const aliases =
     mode === "infer" ? { "": GPX_NAMESPACES[version], ...namespaceAliases } : namespaceAliases;
@@ -78,16 +79,21 @@ export function prepare(
   if (name !== "gpx" || aliased(namespace, aliases) !== GPX_NAMESPACES[version]) {
     return { document, options };
   }
+  // GPX 1.0 has no <extensions>: there it is a foreign element, which is kept as it is.
+  const merged: XmlDocument =
+    repeatedExtensions === "merge" && version === "1.1"
+      ? [mergedExtensions(document[0])]
+      : document;
   if (mode === "infer") {
     const missing = inferred(attributes, version);
     for (const [attribute, value] of Object.entries(missing)) {
       onReport?.(reportOf(attribute, attributes[attribute], value));
     }
-    return { document: withAttributes(document, missing), options };
+    return { document: withAttributes(merged, missing), options };
   }
   const found = attributes["version"];
   if (found !== undefined && found !== version) {
     throw new XmlDataError("/gpx/@version", `expected "${version}", got "${found}"`);
   }
-  return { document, options };
+  return { document: merged, options };
 }

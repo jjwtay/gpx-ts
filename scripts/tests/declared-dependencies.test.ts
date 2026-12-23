@@ -37,6 +37,7 @@ describe("the published packages", () => {
     expect(published).toHaveLength(4);
     const parser = published.find(({ manifest }) => manifest.name === "@gpx-ts/parser");
     expect(importedPackages(parser?.dir ?? "")).toEqual([
+      "@gpx-ts/extensions",
       "@gpx-ts/gpx10",
       "@gpx-ts/gpx11",
       "@xmlez/adapter",

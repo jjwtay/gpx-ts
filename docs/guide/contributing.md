@@ -70,5 +70,11 @@ puts it back afterwards (`postpack`).
 element of it. They are valid, except
 that the GPX 1.0 schema wants a schema for elements of other namespaces too, and
 those in the file have none. A round trip must give back the same GPX:
-every element, attribute and value. Add a file written by others only when its
-license allows redistribution, with that license beside it.
+every element, attribute and value.
+
+`third-party/` beside it holds unmodified files of real devices and programs,
+with a README and the license of each source. Add a file there only when its
+license allows redistribution, and list it in `third-party-files.ts`: in
+`THIRD_PARTY_FILES` when the strict read options read it, in
+`SLOPPY_THIRD_PARTY_FILES` when only the default ones do, and in
+`BROKEN_THIRD_PARTY_FILES` when it has points without a position.

@@ -19,7 +19,8 @@ gpx-ts reads the two versions of GPX that are in use:
 | Copyright                    | None                                     | `<copyright>` in `<metadata>` |
 
 `parseGpx` does not convert one to the other: each document has the types of
-its own version.
+its own version. To work with one set of types, convert what you parsed with
+[`toGpx11`](/packages/parser#converting-gpx-1-0-to-gpx-1-1).
 
 ## How the version is detected
 

@@ -32,7 +32,8 @@ It looks in:
 - Garmin's TrackPointExtension v1 and v2, PowerExtension v1 and the
   TrackPointExtension of GpxExtensions v3;
 - Cluetrust's gpxdata: `hr`, `cadence` and `temp`;
-- a `<power>` that is in no schema, as in files of Strava;
+- `<power>`, `<speed>` and `<course>` elements that are in no schema, as in files
+  of Strava and Apple Health;
 - the `<speed>` and `<course>` of a GPX 1.0 track point.
 
 It never throws: what is not a number is skipped.

@@ -12,6 +12,8 @@ import { GPX_NAMESPACES } from "./namespace.js";
  *   as `http://www.topografix.com/GPX/1/1`, and that of GPX 1.0 likewise.
  * - **Empty values.** An element that takes a number or one of a list of
  *   words and has no value, such as `<ele/>`, is left out.
+ * - **Repeated extensions.** More than one `<extensions>` in an element, where
+ *   GPX 1.1 allows one, are read as one.
  *
  * Elements that GPX does not have are left out, and a value such as
  * `<ele>high</ele>` throws, unless {@link ParseGpxOptions.errors} is
@@ -34,13 +36,14 @@ export const defaultReadOptions: Readonly<Required<GpxReadOptions>> = Object.fre
     "https://www.topografix.com/GPX/1/1": GPX_NAMESPACES["1.1"],
   }),
   emptyScalars: "absent",
+  repeatedExtensions: "merge",
 });
 
 /**
  * Reads GPX without forgiving anything: the root element has to be in the
  * namespace of a GPX version and have the `version` of that namespace and a
  * `creator`, and an element that takes a number or one of a list of words has
- * to have a value. Anything else throws an `XmlDataError` that says where in
+ * to have a value, and an element has one `<extensions>` at most. Anything else throws an `XmlDataError` that says where in
  * the document it is.
  *
  * It is not a full schema validation. The order of elements and the range of
@@ -60,4 +63,5 @@ export const strictReadOptions: Readonly<Required<GpxReadOptions>> = Object.free
   root: "exact",
   namespaceAliases: Object.freeze({}),
   emptyScalars: "error",
+  repeatedExtensions: "error",
 });

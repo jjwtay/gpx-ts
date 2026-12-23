@@ -63,8 +63,8 @@ const xml = buildGpx(
 - Elements have no prefix, as in `<trkpt>`. With `{ prefix: "gpx" }` as the
   third argument they are written as `<gpx:trkpt>`, which is the same GPX, but
   some programs only read it without prefixes.
-- Values are not checked: a latitude of 91 or `NaN` is written as it is. A
-  document is not converted to another version either.
+- The namespaces of extensions are declared once, on the root element.
+- Values are not checked: a latitude of 91 or `NaN` is written as it is.
 
 ## Extensions
 
@@ -92,6 +92,32 @@ for (const node of point.extensions?.content ?? []) {
 ```
 
 In GPX 1.0 they are in the point itself, as `point.content`.
+
+## Converting GPX 1.0 to GPX 1.1
+
+`toGpx11` gives any document as GPX 1.1, so that the rest of a program has one
+set of types to work with:
+
+```ts
+import { parseGpx, toGpx11 } from "@gpx-ts/parser";
+
+const { gpx } = toGpx11(parseGpx(xml, fastXmlParserAdapter), {
+  onReport: ({ path, message }) => console.warn(`${path}: ${message}`),
+});
+gpx.metadata?.name; // whichever version the file has
+```
+
+- The name, author, time and so on of the file go in `metadata`, each `url` and
+  `urlname` become a `link`, and elements of other schemas go in `extensions`.
+- GPX 1.1 has no speed and course. They go in Garmin's TrackPointExtension v2,
+  where `sensorsOf` of [`@gpx-ts/extensions`](../extensions) finds them.
+- What has no place in GPX 1.1 is left out and reported: a `urlname` without a
+  `url`, and an `email` that is not an address.
+- Values are not changed. GPX 1.0 allows a longitude of 180 and a direction of
+  360, and GPX 1.1 only what is below.
+
+A document that is GPX 1.1 already is given back as it is. There is no
+conversion to GPX 1.0.
 
 ## Choosing an XML adapter
 
@@ -130,14 +156,15 @@ does not check that the document is GPX.
 Real files often differ from the schema in a few small ways. `parseGpx` reads
 these by default:
 
-| The document has                                                              | It is read as                |
-| ----------------------------------------------------------------------------- | ---------------------------- |
-| No namespace: `<gpx>` with no `xmlns`                                         | The version it says, or 1.1  |
-| No `version`, or not that of its namespace                                    | The version of the namespace |
-| No `creator`                                                                  | A `creator` of `""`          |
-| A GPX namespace with `https`                                                  | The one with `http`          |
-| No value where a number or one of a list of words goes: `<ele/>`              | The element is left out      |
-| Elements in another order than the schema: `<name>` before `<ele>` in a point | The same as in order         |
+| The document has                                                                  | It is read as                |
+| --------------------------------------------------------------------------------- | ---------------------------- |
+| No namespace: `<gpx>` with no `xmlns`                                             | The version it says, or 1.1  |
+| No `version`, or not that of its namespace                                        | The version of the namespace |
+| No `creator`                                                                      | A `creator` of `""`          |
+| A GPX namespace with `https`                                                      | The one with `http`          |
+| No value where a number or one of a list of words goes: `<ele/>`                  | The element is left out      |
+| More than one `<extensions>` in an element, as in exports of Apple Watch workouts | One `<extensions>` with all  |
+| Elements in another order than the schema: `<name>` before `<ele>` in a point     | The same as in order         |
 
 All but the last are the default _read options_, `defaultReadOptions`. Pass
 `strictReadOptions` to forgive none of them; a document that differs then
@@ -156,13 +183,14 @@ parseGpx(xml, fastXmlParserAdapter, {
 ```
 
 The options given as `read` are used in place of the defaults and are not
-merged with them. There are three:
+merged with them. There are four:
 
-| Option             | Values                                      | Default                       |
-| ------------------ | ------------------------------------------- | ----------------------------- |
-| `root`             | `"exact"`, `"infer"`                        | `"infer"`                     |
-| `namespaceAliases` | Namespaces, each with the one it is read as | The GPX namespaces in `https` |
-| `emptyScalars`     | `"error"`, `"absent"`                       | `"absent"`                    |
+| Option               | Values                                      | Default                       |
+| -------------------- | ------------------------------------------- | ----------------------------- |
+| `root`               | `"exact"`, `"infer"`                        | `"infer"`                     |
+| `namespaceAliases`   | Namespaces, each with the one it is read as | The GPX namespaces in `https` |
+| `emptyScalars`       | `"error"`, `"absent"`                       | `"absent"`                    |
+| `repeatedExtensions` | `"error"`, `"merge"`                        | `"merge"`                     |
 
 Strict reading is not a full schema validation: the order of elements and the
 range of numbers are never checked, and `NaN` and `INF` are read as numbers.

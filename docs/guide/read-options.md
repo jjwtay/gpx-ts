@@ -4,11 +4,12 @@ Real GPX files often differ from the schema: a `<gpx>` without a namespace or a
 `creator`, an `<ele/>` without a value. `parseGpx` reads those by default. What
 it forgives is set by the _read options_:
 
-| Option             | Default                       | What it forgives                                         |
-| ------------------ | ----------------------------- | -------------------------------------------------------- |
-| `root: "infer"`    | on                            | No namespace, a missing or wrong `version`, no `creator` |
-| `namespaceAliases` | The GPX namespaces in `https` | Other names for the namespace of a version               |
-| `emptyScalars`     | `"absent"`                    | No value where a number or one of a list of words goes   |
+| Option               | Default                       | What it forgives                                         |
+| -------------------- | ----------------------------- | -------------------------------------------------------- |
+| `root: "infer"`      | on                            | No namespace, a missing or wrong `version`, no `creator` |
+| `namespaceAliases`   | The GPX namespaces in `https` | Other names for the namespace of a version               |
+| `emptyScalars`       | `"absent"`                    | No value where a number or one of a list of words goes   |
+| `repeatedExtensions` | `"merge"`                     | More than one `<extensions>` in an element               |
 
 ```ts
 import { defaultReadOptions, parseGpx, strictReadOptions } from "@gpx-ts/parser";

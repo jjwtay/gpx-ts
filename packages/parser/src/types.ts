@@ -94,6 +94,15 @@ export interface GpxReadOptions {
    * @defaultValue `"error"`
    */
   readonly emptyScalars?: "error" | "absent";
+  /**
+   * What happens with an element that has more than one `<extensions>`, where
+   * GPX allows one. `"error"` throws. `"merge"` reads them as one that has the
+   * content of all. Exports of Apple Watch workouts have an `<extensions>` for
+   * each extension.
+   *
+   * @defaultValue `"error"`
+   */
+  readonly repeatedExtensions?: "error" | "merge";
 }
 
 /**
@@ -193,4 +202,23 @@ export interface BuildGpxOptions {
    * @defaultValue `""`
    */
   readonly prefix?: string;
+}
+
+/** Something of a GPX 1.0 document that GPX 1.1 has no place for, as {@link ToGpx11Options.onReport} gets it. */
+export interface ConversionReport {
+  /** Where it is in the GPX 1.0 document, such as `/gpx/wpt[0]/urlname`. */
+  readonly path: string;
+  /** Why it was left out, for people. */
+  readonly message: string;
+}
+
+/** Options of {@link toGpx11}. */
+export interface ToGpx11Options {
+  /**
+   * Is called for each value that is left out. An error that it throws stops
+   * the conversion.
+   *
+   * @defaultValue None: such values are left out without a sign.
+   */
+  readonly onReport?: (report: ConversionReport) => void;
 }

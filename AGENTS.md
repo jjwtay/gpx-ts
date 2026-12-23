@@ -79,7 +79,7 @@ Every feature, bug fix, or refactor **must** follow the **Red-Green-Refactor** c
 - **Forgive in Reading, Not in Writing:** Differences from the schema that real files have are handled by the read options (`GpxReadOptions`), on by default and off in `strictReadOptions`. Whatever is filled in or left out is reported to `onReport`.
 - **One Entry Point per Extension Schema:** A new schema, or a new version of one, is a new target in `scripts/generate/targets.ts` and a new entry point of `@gpx-ts/extensions`, not a new package. When it has sensor values, `sensorsOf` reads them too.
 - **Never Lose Extensions:** Foreign elements (`<extensions>` in GPX 1.1, inline in GPX 1.0) must survive parsing and building.
-- **Fixtures Are Valid:** The files in `packages/parser/tests/fixtures/gpx/` validate against their schema, apart from the foreign elements in the GPX 1.0 file, for which its strict wildcard wants a schema. Each has every element of its version. Files written by others are added only when their license allows redistribution, with that license beside them.
+- **Fixtures Are Valid:** The files in `packages/parser/tests/fixtures/gpx/` validate against their schema, apart from the foreign elements in the GPX 1.0 file, for which its strict wildcard wants a schema. Each has every element of its version. Files of real devices are in `fixtures/third-party/`: add one, unmodified, only when its license allows redistribution, with that license beside it.
 
 ## Documentation
 
