@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx xmlns="http://www.topografix.com/GPX/1/0" xmlns:my="http://example.com/my" version="1.0" creator="gpx-ts">
+  <name>File</name>
+  <desc>About</desc>
+  <author>Ann</author>
+  <email>ann@example.com</email>
+  <url>http://example.com/</url>
+  <urlname>Site</urlname>
+  <time>2009-10-17T22:58:43.512Z</time>
+  <keywords>a, b</keywords>
+  <bounds minlat="47.5" minlon="-122.5" maxlat="47.75" maxlon="-122.25"/>
+  <wpt lat="47.644548" lon="-122.326897">
+    <ele>12.5</ele>
+    <time>2009-10-17T18:37:26Z</time>
+    <magvar>10.1</magvar>
+    <geoidheight>-22.4</geoidheight>
+    <name>Point</name>
+    <cmt>Comment</cmt>
+    <desc>Description</desc>
+    <src>Survey</src>
+    <url>http://example.com/p</url>
+    <urlname>More</urlname>
+    <sym>Flag, Blue</sym>
+    <type>stop</type>
+    <fix>3d</fix>
+    <sat>7</sat>
+    <hdop>1.1</hdop>
+    <vdop>1.2</vdop>
+    <pdop>1.3</pdop>
+    <ageofdgpsdata>4.5</ageofdgpsdata>
+    <dgpsid>1023</dgpsid>
+    <my:note>kept <my:b>as is</my:b></my:note>
+  </wpt>
+  <wpt lat="-90" lon="-180"/>
+  <rte>
+    <name>Route</name>
+    <cmt>c</cmt>
+    <desc>d</desc>
+    <src>s</src>
+    <url>http://example.com/r</url>
+    <urlname>R</urlname>
+    <number>1</number>
+    <my:x>1</my:x>
+    <rtept lat="47.6" lon="-122.3">
+      <ele>12.5</ele>
+      <time>2009-10-17T18:37:26Z</time>
+      <magvar>10.1</magvar>
+      <geoidheight>-22.4</geoidheight>
+      <name>Point</name>
+      <cmt>Comment</cmt>
+      <desc>Description</desc>
+      <src>Survey</src>
+      <url>http://example.com/p</url>
+      <urlname>More</urlname>
+      <sym>Flag, Blue</sym>
+      <type>stop</type>
+      <fix>3d</fix>
+      <sat>7</sat>
+      <hdop>1.1</hdop>
+      <vdop>1.2</vdop>
+      <pdop>1.3</pdop>
+      <ageofdgpsdata>4.5</ageofdgpsdata>
+      <dgpsid>1023</dgpsid>
+      <my:note>kept <my:b>as is</my:b></my:note>
+    </rtept>
+  </rte>
+  <trk>
+    <name>Track</name>
+    <cmt>c</cmt>
+    <desc>d</desc>
+    <src>s</src>
+    <url>http://example.com/r</url>
+    <urlname>R</urlname>
+    <number>1</number>
+    <my:x>1</my:x>
+    <trkseg>
+      <trkpt lat="47.6" lon="-122.3">
+        <ele>12.5</ele>
+        <time>2009-10-17T18:37:26Z</time>
+        <course>181.5</course>
+        <speed>3.25</speed>
+        <magvar>10.1</magvar>
+        <geoidheight>-22.4</geoidheight>
+        <name>Point</name>
+        <cmt>Comment</cmt>
+        <desc>Description</desc>
+        <src>Survey</src>
+        <url>http://example.com/p</url>
+        <urlname>More</urlname>
+        <sym>Flag, Blue</sym>
+        <type>stop</type>
+        <fix>3d</fix>
+        <sat>7</sat>
+        <hdop>1.1</hdop>
+        <vdop>1.2</vdop>
+        <pdop>1.3</pdop>
+        <ageofdgpsdata>4.5</ageofdgpsdata>
+        <dgpsid>1023</dgpsid>
+        <my:note>kept <my:b>as is</my:b></my:note>
+      </trkpt>
+      <trkpt lat="47.7" lon="-122.4"/>
+    </trkseg>
+    <trkseg/>
+  </trk>
+  <my:end/>
+</gpx>

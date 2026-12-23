@@ -1,0 +1,14 @@
+{
+  "files": [],
+  "references": [
+    {
+      "path": "packages/gpx10/tsconfig.build.json"
+    },
+    {
+      "path": "packages/gpx11/tsconfig.build.json"
+    },
+    {
+      "path": "packages/parser/tsconfig.build.json"
+    }
+  ]
+}

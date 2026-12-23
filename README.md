@@ -1,1 +1,70 @@
 # gpx-ts
+
+Typed GPX for TypeScript: types generated from the GPX schemas, and a parser
+and builder that reads each document as the version it is.
+
+**Documentation: [jjwtay.github.io/gpx-ts](https://jjwtay.github.io/gpx-ts/)**. Start with
+[Getting started](https://jjwtay.github.io/gpx-ts/guide/getting-started), or look
+something up in the [API reference](https://jjwtay.github.io/gpx-ts/api/).
+
+## Packages
+
+| Package                             | What it is                                   |
+| ----------------------------------- | -------------------------------------------- |
+| [`@gpx-ts/parser`](packages/parser) | Parses GPX into typed objects, and builds it |
+| [`@gpx-ts/gpx11`](packages/gpx11)   | Types for GPX 1.1                            |
+| [`@gpx-ts/gpx10`](packages/gpx10)   | Types for GPX 1.0                            |
+
+```ts
+import { fastXmlParserAdapter } from "@xmlez/adapter-fast-xml-parser";
+import { parseGpx } from "@gpx-ts/parser";
+
+const document = parseGpx(xml, fastXmlParserAdapter);
+if (document.version === "1.1") {
+  document.gpx; // Gpx of @gpx-ts/gpx11
+} else {
+  document.gpx; // Gpx of @gpx-ts/gpx10
+}
+```
+
+In a web page use `domParserAdapter` of `@xmlez/adapter-domparser`, which uses
+the XML parser of the browser. See
+[Choosing an XML adapter](packages/parser#choosing-an-xml-adapter).
+
+Files that are not quite valid GPX are read too, such as one without a
+namespace or a `creator`. Pass `{ read: strictReadOptions }` to forgive
+nothing; see [`@gpx-ts/parser`](packages/parser#files-that-are-not-valid-gpx).
+
+## How it is put together
+
+- `schemas/` holds unmodified copies of the published XML Schemas, laid out
+  by their URL.
+- `npm run generate` writes the types of each version from its schema with
+  [`@xmlez/xsd-codegen`](https://github.com/jjwtay/xmlez), into
+  `packages/<version>/src/generated/`, and the parser of each version from
+  those types with `@xmlez/xml-docs`, into `packages/parser/src/generated/`.
+- `@gpx-ts/parser` adds the detection of the version on top, and the reading
+  of files that are not quite valid.
+
+## Development
+
+```sh
+npm install
+npm run generate    # types from the schemas, then parsers from the types
+npm test            # vitest: runtime and type-level tests
+npm run typecheck   # tsc --noEmit for every package and the scripts
+npm run lint        # oxlint, zero warnings
+npm run format      # oxfmt
+npm run build       # tsc -> packages/*/dist
+npm run docs:build  # the documentation site, into docs/.vitepress/dist
+npm run check       # all of the above, as CI runs them
+```
+
+The conventions are in [AGENTS.md](AGENTS.md). Releases are versioned with
+[changesets](https://github.com/changesets/changesets); see
+[Contributing](docs/guide/contributing.md#releasing).
+
+## License
+
+[MIT](LICENSE). It covers the code of this repository, and not the XML Schemas
+in `schemas/`, which are the work of [TopoGrafix](https://www.topografix.com/gpx.asp).

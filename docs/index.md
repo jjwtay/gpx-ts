@@ -1,0 +1,32 @@
+---
+layout: home
+
+hero:
+  name: gpx-ts
+  text: Typed GPX for TypeScript
+  tagline: Types generated from the GPX schemas, and a parser and builder that reads each document as the version it is.
+  actions:
+    - theme: brand
+      text: Get started
+      link: /guide/getting-started
+    - theme: alt
+      text: GPX versions
+      link: /guide/versions
+    - theme: alt
+      text: View on GitHub
+      link: https://github.com/jjwtay/gpx-ts
+
+features:
+  - title: Parse and build
+    details: parseGpx reads a document as GPX 1.0 or GPX 1.1, and tells you which. buildGpx writes it back, extensions included.
+    link: /packages/parser
+    linkText: "@gpx-ts/parser"
+  - title: GPX 1.1
+    details: Types for every element of GPX 1.1, generated from the schema.
+    link: /packages/gpx11
+    linkText: "@gpx-ts/gpx11"
+  - title: GPX 1.0
+    details: Types for every element of GPX 1.0, which older devices and programs write.
+    link: /packages/gpx10
+    linkText: "@gpx-ts/gpx10"
+---
