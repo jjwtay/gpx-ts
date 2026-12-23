@@ -60,6 +60,17 @@ import { sensorsOf } from "@gpx-ts/extensions";
 const { heartRate, cadence, power, temperature } = sensorsOf(point);
 ```
 
+## Put it on a map
+
+Most map libraries read GeoJSON. [`@gpx-ts/geojson`](/packages/geojson) converts
+a document of either version, and GeoJSON to GPX:
+
+```ts
+import { toGeoJson } from "@gpx-ts/geojson";
+
+const geojson = toGeoJson(document);
+```
+
 ## Build a document
 
 ```ts

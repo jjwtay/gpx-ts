@@ -25,6 +25,10 @@ features:
     details: sensorsOf reads what a device measured, from the extensions of Garmin, Strava and others. Styles and geocaches have typed readers and writers too.
     link: /packages/extensions
     linkText: "@gpx-ts/extensions"
+  - title: To GeoJSON and back
+    details: toGeoJson converts tracks, routes and waypoints with their times and sensor values, under the names that togeojson uses. fromGeoJson makes GPX of them.
+    link: /packages/geojson
+    linkText: "@gpx-ts/geojson"
   - title: GPX 1.1
     details: Types for every element of GPX 1.1, generated from the schema.
     link: /packages/gpx11

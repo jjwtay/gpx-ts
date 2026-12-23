@@ -23,6 +23,7 @@ describe("API_PACKAGES", () => {
     expect(API_PACKAGES.map((entry) => entry.name)).toEqual([
       "@gpx-ts/parser",
       "@gpx-ts/extensions",
+      "@gpx-ts/geojson",
       "@gpx-ts/gpx11",
       "@gpx-ts/gpx10",
     ]);

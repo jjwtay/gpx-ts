@@ -7,6 +7,7 @@ This repository houses the `@gpx-ts` packages: TypeScript types generated from t
 - **`@gpx-ts/gpx10`** (`packages/gpx10`): types for GPX 1.0. Types only.
 - **`@gpx-ts/gpx11`** (`packages/gpx11`): types for GPX 1.1. Types only.
 - **`@gpx-ts/extensions`** (`packages/extensions`): reads and writes the elements that other schemas add to GPX, and `sensorsOf`, which finds heart rate, power and so on in any of them. One entry point per version of a schema, such as `@gpx-ts/extensions/garmin-trackpoint-v1`.
+- **`@gpx-ts/geojson`** (`packages/geojson`): converts parsed GPX to GeoJSON and back, with the property names of `@tmcw/togeojson`.
 - **`@gpx-ts/parser`** (`packages/parser`): parses and builds GPX, choosing the version from the document. Its entry points `@gpx-ts/parser/gpx10` and `@gpx-ts/parser/gpx11` handle one version each.
 
 ## Tech Stack & Tooling
@@ -25,6 +26,7 @@ This repository houses the `@gpx-ts` packages: TypeScript types generated from t
 │   ├── gpx10/                # Types: GPX 1.0
 │   ├── gpx11/                # Types: GPX 1.1
 │   ├── extensions/           # Extensions: Garmin, TopoGrafix, Groundspeak
+│   ├── geojson/              # Conversion to GeoJSON and back
 │   └── parser/               # Parser and builder for both
 │       ├── src/
 │       │   ├── index.ts      # Public API entry point (re-exports only)

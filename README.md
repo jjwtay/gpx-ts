@@ -13,6 +13,7 @@ something up in the [API reference](https://jjwtay.github.io/gpx-ts/api/).
 | ------------------------------------------- | ----------------------------------------------------------------- |
 | [`@gpx-ts/parser`](packages/parser)         | Parses GPX into typed objects, and builds it                      |
 | [`@gpx-ts/extensions`](packages/extensions) | Reads and writes extensions: heart rate, power, styles, geocaches |
+| [`@gpx-ts/geojson`](packages/geojson)       | Converts GPX to GeoJSON and back                                  |
 | [`@gpx-ts/gpx11`](packages/gpx11)           | Types for GPX 1.1                                                 |
 | [`@gpx-ts/gpx10`](packages/gpx10)           | Types for GPX 1.0                                                 |
 
@@ -47,6 +48,9 @@ nothing; see [`@gpx-ts/parser`](packages/parser#files-that-are-not-valid-gpx).
 
 `toGpx11` converts a GPX 1.0 document, so that a program can work with the types
 of GPX 1.1 only.
+
+To put a file on a map, `toGeoJson` of [`@gpx-ts/geojson`](packages/geojson)
+converts it, with the times and sensor values. `fromGeoJson` is the way back.
 
 ## How it is put together
 
