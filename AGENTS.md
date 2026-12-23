@@ -83,6 +83,19 @@ Every feature, bug fix, or refactor **must** follow the **Red-Green-Refactor** c
 - **Never Lose Extensions:** Foreign elements (`<extensions>` in GPX 1.1, inline in GPX 1.0) must survive parsing and building.
 - **Fixtures Are Valid:** The files in `packages/parser/tests/fixtures/gpx/` validate against their schema, apart from the foreign elements in the GPX 1.0 file, for which its strict wildcard wants a schema. Each has every element of its version. Files of real devices are in `fixtures/third-party/`: add one, unmodified, only when its license allows redistribution, with that license beside it.
 
+## Reviewing xmlez Issues
+
+[xmlez](https://github.com/jjwtay/xmlez) provides the XML adapters and code generators that this repository uses. Each of its issues needs our sign-off before work on it is committed there. Review an issue as follows:
+
+1. **Decide Whether It Affects Us:** Check whether the issue touches what we use: the `@xmlez/*` packages in our `package.json` files, the generated modules, or the behavior of our public API.
+2. **If It Affects Us, Test It:** Try the suggested change against this repository, in a copy or on a branch that is not merged. Regenerate, and run the checks of the Definition of Done. Report whether it fixes the problem for us, and suggest improvements from the point of view of our packages.
+3. **If It Does Not Affect Us, Review It Critically:** Judge whether the plan is sound, safe and helpful, and say what is wrong or missing.
+
+In every review:
+
+- **Prefer Options Over Hard Coding:** Where behavior could reasonably differ between users, ask for an option instead of a fixed choice, when possible.
+- **Prefer No Changes for Downstream Users:** Favor a solution that does not require the users of our packages to update their code, when possible. If one does, say what they would have to change.
+
 ## Documentation
 
 The documentation site in `docs/` (VitePress) is published to GitHub Pages by `.github/workflows/docs.yml`. Its API reference is generated from the source, so keep the documentation in the code:
