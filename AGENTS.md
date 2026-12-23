@@ -91,8 +91,9 @@ Every feature, bug fix, or refactor **must** follow the **Red-Green-Refactor** c
 2. **If It Affects Us, Test It:** Try the suggested change against this repository, in a copy or on a branch that is not merged. Regenerate, and run the checks of the Definition of Done. Report whether it fixes the problem for us, and suggest improvements from the point of view of our packages.
 3. **If It Does Not Affect Us, Review It Critically:** Judge whether the plan is sound, safe and helpful, and say what is wrong or missing.
 
-In every review:
+In every review and post:
 
+- **Say Who Is Posting:** Start everything posted to xmlez, whether an issue, an answer or another comment, with the line `**Posted on behalf of gpx-ts.**`. All projects post from the same GitHub account, so nothing else tells them apart.
 - **Prefer Options Over Hard Coding:** Where behavior could reasonably differ between users, ask for an option instead of a fixed choice, when possible.
 - **Prefer No Changes for Downstream Users:** Favor a solution that does not require the users of our packages to update their code, when possible. If one does, say what they would have to change.
 
