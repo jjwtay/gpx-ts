@@ -29,6 +29,10 @@ features:
     details: toGeoJson converts tracks, routes and waypoints with their times and sensor values, under the names that togeojson uses. fromGeoJson makes GPX of them.
     link: /packages/geojson
     linkText: "@gpx-ts/geojson"
+  - title: Distance, duration and climb
+    details: trackStats works out how far, how long, how fast and how high a track goes, segment by segment.
+    link: /packages/stats
+    linkText: "@gpx-ts/stats"
   - title: GPX 1.1
     details: Types for every element of GPX 1.1, generated from the schema.
     link: /packages/gpx11

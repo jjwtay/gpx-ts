@@ -15,9 +15,9 @@ import { prepare } from "./prepare.js";
  * @param options - How a document that is not valid GPX is read; see {@link ParseGpxOptions}.
  * @returns The `<gpx>` root element, typed by `@gpx-ts/gpx10`.
  * @throws `XmlDataError` from `@xmlez/adapter` when the root element is not
- * `<gpx>` of GPX 1.0 or the content does not fit the types, a `TypeError` when
- * the options make no sense, and what the adapter throws when `xml` is not
- * well-formed.
+ * `<gpx>` of GPX 1.0, and with `errors: "throw"` also when the content does not
+ * fit the types; a `TypeError` when the options make no sense; and what the
+ * adapter throws when `xml` is not well-formed.
  *
  * @example
  * ```ts

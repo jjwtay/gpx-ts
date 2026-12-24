@@ -11,7 +11,7 @@ import {
 import { gpx, NAMESPACE_10, NAMESPACE_11, NAMESPACES } from "./fixtures/documents.js";
 import { GPX_10, GPX_11 } from "./fixtures/gpx-files.js";
 
-const strict = { read: strictReadOptions };
+const strict = { read: strictReadOptions, errors: "throw" } as const;
 const WPT = `<wpt lat="1" lon="2"/>`;
 
 function reportsOf(xml: string): GpxReadReport[] {

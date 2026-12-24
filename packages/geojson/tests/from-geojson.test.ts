@@ -17,7 +17,10 @@ function convert(input: GeoJsonInput) {
   const reports: GeoJsonReport[] = [];
   const document = fromGeoJson(input, { onReport: (report) => reports.push(report) });
   // Whatever it gives can be written, and read again without a difference.
-  const again = parseGpx(buildGpx(document, adapter), adapter, { read: strictReadOptions });
+  const again = parseGpx(buildGpx(document, adapter), adapter, {
+    read: strictReadOptions,
+    errors: "throw",
+  });
   expect(again).toEqual(document);
   return { gpx: document.gpx, paths: reports.map(({ path }) => path) };
 }

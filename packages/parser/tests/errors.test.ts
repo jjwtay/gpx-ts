@@ -35,16 +35,16 @@ describe("onReport", () => {
     ]);
   });
 
-  it("does not make errors go away on its own", () => {
-    expect(() => reporting(track(`<trkpt lat="1" lon="2"><ele>high</ele></trkpt>`))).toThrow(
-      XmlDataError,
-    );
+  it("is told about errors, which are left out by default", () => {
+    const { reports } = reporting(track(`<trkpt lat="1" lon="2"><ele>high</ele></trkpt>`));
+    expect(reports).toEqual(["invalid /gpx/trk[0]/trkseg[0]/trkpt[0]/ele"]);
   });
 });
 
-describe('errors: "report"', () => {
-  const options = { errors: "report" } as const;
-
+describe.each([
+  ["by default", {}],
+  ['with errors: "report"', { errors: "report" }],
+] as const)("a document with errors, %s", (_name, options) => {
   it("leaves out points and values that cannot be read, and reads the rest", () => {
     const xml = track(
       `<trkpt lat="1" lon="2"><ele>high</ele><fix>3D</fix></trkpt><trkpt lat="3"/><trkpt lat="5" lon="6"/>`,
@@ -56,7 +56,7 @@ describe('errors: "report"', () => {
     ]);
     expect(reports).toHaveLength(3);
     expect(reports.every((report) => report.startsWith("invalid "))).toBe(true);
-    const strict = { read: strictReadOptions };
+    const strict = { read: strictReadOptions, errors: "throw" } as const;
     expect(parseGpx(buildGpx(document, adapter), adapter, strict)).toEqual(document);
   });
 
@@ -74,14 +74,24 @@ describe('errors: "report"', () => {
     expect(() => reporting("<gpx><wpt></gpx>", options)).toThrow("wpt");
   });
 
-  it("is a TypeError without onReport", () => {
-    expect(() => parseGpx(gpx("1.1"), adapter, options)).toThrow(TypeError);
+  it("is read the same without onReport", () => {
+    const xml = track(`<trkpt lat="1" lon="2"><ele>high</ele></trkpt><trkpt lat="3"/>`);
+    expect(parseGpx(xml, adapter, options)).toEqual(reporting(xml, options).document);
+  });
+});
+
+describe('errors: "throw"', () => {
+  const xml = gpx("1.1", `<wpt lat="x" lon="2"/><wpt lat="1" lon="2"/>`);
+
+  it("throws at the first error, with onReport and without", () => {
+    const onReport = vi.fn();
+    expect(() => parseGpx(xml, adapter, { errors: "throw" })).toThrow(XmlDataError);
+    expect(() => parseGpx(xml, adapter, { errors: "throw", onReport })).toThrow("/gpx/wpt");
   });
 
-  it("throws when it is set to throw", () => {
-    const onReport = vi.fn();
-    const xml = gpx("1.1", `<wpt lat="x" lon="2"/>`);
-    expect(() => parseGpx(xml, adapter, { errors: "throw", onReport })).toThrow("/gpx/wpt");
+  it("still forgives what the read options do", () => {
+    const sloppy = `<gpx><wpt lat="1" lon="2"><ele/></wpt></gpx>`;
+    expect(parseGpx(sloppy, adapter, { errors: "throw" }).gpx.wpt).toEqual([{ lat: 1, lon: 2 }]);
   });
 });
 

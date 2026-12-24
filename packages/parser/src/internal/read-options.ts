@@ -15,9 +15,8 @@ import { GPX_NAMESPACES } from "./namespace.js";
  * - **Repeated extensions.** More than one `<extensions>` in an element, where
  *   GPX 1.1 allows one, are read as one.
  *
- * Elements that GPX does not have are left out, and a value such as
- * `<ele>high</ele>` throws, unless {@link ParseGpxOptions.errors} is
- * `"report"`.
+ * Elements that GPX does not have are left out, and so is a value such as
+ * `<ele>high</ele>`, unless {@link ParseGpxOptions.errors} is `"throw"`.
  *
  * The object is frozen. Spread it to read with one of the options changed.
  *
@@ -43,8 +42,11 @@ export const defaultReadOptions: Readonly<Required<GpxReadOptions>> = Object.fre
  * Reads GPX without forgiving anything: the root element has to be in the
  * namespace of a GPX version and have the `version` of that namespace and a
  * `creator`, and an element that takes a number or one of a list of words has
- * to have a value, and an element has one `<extensions>` at most. Anything else throws an `XmlDataError` that says where in
- * the document it is.
+ * to have a value, and an element has one `<extensions>` at most.
+ *
+ * Use it with `errors: "throw"`, so that anything else throws an `XmlDataError`
+ * that says where in the document it is. Without that, only a root element
+ * that does not fit throws, and what else is wrong is left out.
  *
  * It is not a full schema validation. The order of elements and the range of
  * numbers are not checked, and elements that GPX does not have are still left
@@ -56,7 +58,7 @@ export const defaultReadOptions: Readonly<Required<GpxReadOptions>> = Object.fre
  * ```ts
  * import { parseGpx, strictReadOptions } from "@gpx-ts/parser";
  *
- * const document = parseGpx(xml, adapter, { read: strictReadOptions });
+ * const document = parseGpx(xml, adapter, { read: strictReadOptions, errors: "throw" });
  * ```
  */
 export const strictReadOptions: Readonly<Required<GpxReadOptions>> = Object.freeze({

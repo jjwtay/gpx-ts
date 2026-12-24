@@ -8,6 +8,7 @@ This repository houses the `@gpx-ts` packages: TypeScript types generated from t
 - **`@gpx-ts/gpx11`** (`packages/gpx11`): types for GPX 1.1. Types only.
 - **`@gpx-ts/extensions`** (`packages/extensions`): reads and writes the elements that other schemas add to GPX, and `sensorsOf`, which finds heart rate, power and so on in any of them. One entry point per version of a schema, such as `@gpx-ts/extensions/garmin-trackpoint-v1`.
 - **`@gpx-ts/geojson`** (`packages/geojson`): converts parsed GPX to GeoJSON and back, with the property names of `@tmcw/togeojson`.
+- **`@gpx-ts/stats`** (`packages/stats`): distance, duration, speed and climb of tracks and routes. It has no dependencies, and takes the points of either version.
 - **`@gpx-ts/parser`** (`packages/parser`): parses and builds GPX, choosing the version from the document. Its entry points `@gpx-ts/parser/gpx10` and `@gpx-ts/parser/gpx11` handle one version each.
 
 ## Tech Stack & Tooling
@@ -27,6 +28,7 @@ This repository houses the `@gpx-ts` packages: TypeScript types generated from t
 │   ├── gpx11/                # Types: GPX 1.1
 │   ├── extensions/           # Extensions: Garmin, TopoGrafix, Groundspeak
 │   ├── geojson/              # Conversion to GeoJSON and back
+│   ├── stats/                # Distance, duration and climb
 │   └── parser/               # Parser and builder for both
 │       ├── src/
 │       │   ├── index.ts      # Public API entry point (re-exports only)
@@ -78,7 +80,7 @@ Every feature, bug fix, or refactor **must** follow the **Red-Green-Refactor** c
 ## GPX Conventions
 
 - **The Namespace Decides the Version:** The `version` attribute is only used for a document without a GPX namespace.
-- **Forgive in Reading, Not in Writing:** Differences from the schema that real files have are handled by the read options (`GpxReadOptions`), on by default and off in `strictReadOptions`. Whatever is filled in or left out is reported to `onReport`.
+- **Forgive in Reading, Not in Writing:** Differences from the schema that real files have are handled by the read options (`GpxReadOptions`), on by default and off in `strictReadOptions`. What they do not forgive is left out, unless `errors` is `"throw"`. Whatever is filled in or left out is reported to `onReport`.
 - **One Entry Point per Extension Schema:** A new schema, or a new version of one, is a new target in `scripts/generate/targets.ts` and a new entry point of `@gpx-ts/extensions`, not a new package. When it has sensor values, `sensorsOf` reads them too.
 - **Never Lose Extensions:** Foreign elements (`<extensions>` in GPX 1.1, inline in GPX 1.0) must survive parsing and building.
 - **Fixtures Are Valid:** The files in `packages/parser/tests/fixtures/gpx/` validate against their schema, apart from the foreign elements in the GPX 1.0 file, for which its strict wildcard wants a schema. Each has every element of its version. Files of real devices are in `fixtures/third-party/`: add one, unmodified, only when its license allows redistribution, with that license beside it.

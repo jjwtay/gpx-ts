@@ -6,6 +6,7 @@ import { API_PACKAGES, API_PAGES } from "../scripts/api.ts";
 const guideItems: DefaultTheme.SidebarItem[] = [
   { text: "Introduction", link: "/guide/introduction" },
   { text: "Getting started", link: "/guide/getting-started" },
+  { text: "Coming from togeojson or gpxjs", link: "/guide/coming-from" },
   { text: "GPX versions", link: "/guide/versions" },
   { text: "Files that are not valid GPX", link: "/guide/read-options" },
   { text: "Contributing", link: "/guide/contributing" },

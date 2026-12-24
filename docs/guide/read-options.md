@@ -15,7 +15,7 @@ it forgives is set by the _read options_:
 import { defaultReadOptions, parseGpx, strictReadOptions } from "@gpx-ts/parser";
 
 parseGpx(xml, fastXmlParserAdapter); // forgiving
-parseGpx(xml, fastXmlParserAdapter, { read: strictReadOptions }); // forgives none of these
+parseGpx(xml, fastXmlParserAdapter, { read: strictReadOptions, errors: "throw" }); // forgives nothing
 
 // Another namespace that a program writes:
 parseGpx(xml, fastXmlParserAdapter, {
@@ -34,16 +34,29 @@ version of GPX.
 
 ## Files with errors
 
-One value that cannot be read makes `parseGpx` throw an `XmlDataError` of
-`@xmlez/adapter`, whose message starts with the place in the document. To read
-the rest of the file and be told what was left out:
+A value that cannot be read, such as `<ele>high</ele>`, is left out, and so is a
+point without a position. The rest of the file is read. Pass `onReport` to be
+told what was left out, as nothing else tells you:
 
 ```ts
 const document = parseGpx(xml, fastXmlParserAdapter, {
-  errors: "report",
   onReport: ({ reason, path, message }) => console.warn(reason, path, message),
 });
 ```
+
+### Turning it off
+
+With `errors: "throw"` the first value that cannot be read throws an
+`XmlDataError` of `@xmlez/adapter`, whose message starts with the place in the
+document:
+
+```ts
+parseGpx(xml, fastXmlParserAdapter, { errors: "throw" });
+```
+
+The read options above still forgive what they do. To forgive nothing at all, add
+`read: strictReadOptions`. With the strict options alone, what they do not
+forgive is left out, and only a wrong root element throws.
 
 The [parser's page](/packages/parser#files-with-errors) has the details.
 

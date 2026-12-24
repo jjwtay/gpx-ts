@@ -34,7 +34,7 @@ function importedPackages(dir: string): string[] {
 
 describe("the published packages", () => {
   it("are found, with their imports", () => {
-    expect(published).toHaveLength(5);
+    expect(published).toHaveLength(6);
     const parser = published.find(({ manifest }) => manifest.name === "@gpx-ts/parser");
     expect(importedPackages(parser?.dir ?? "")).toEqual([
       "@gpx-ts/extensions",
