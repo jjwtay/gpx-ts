@@ -8,6 +8,7 @@
  *
  * `post` takes `--dry-run`. It refuses when the pull request has another commit by now, when
  * we answered on this one already, and a sign-off for which not everything was checked.
+ * "Could not check" can be answered again, and "Object" once xmlez has replied to it.
  */
 import { readFileSync } from "node:fs";
 import process from "node:process";
@@ -40,6 +41,20 @@ function load(number) {
   return { pull, head: pull.head.sha, comments: readAll(`issues/${number}/comments`) };
 }
 
+/** Whether our last answer on the commit still stands. xmlez takes the last one, too. */
+function isAnswered(comments, head) {
+  const ours = comments.filter(isOurs);
+  const index = ours.findLastIndex(
+    (comment) => authorOf(comment) === PROJECT && verdictOf(comment.body)?.commit === head,
+  );
+  if (index === -1) {
+    return false;
+  }
+  const { verdict } = verdictOf(ours[index].body);
+  const hasReply = ours.slice(index + 1).some((comment) => authorOf(comment) === "xmlez");
+  return verdict === "Sign off" || (verdict === "Object" && !hasReply);
+}
+
 /** Why there is nothing to answer, if so. */
 function obstacleOf({ pull, head, comments }) {
   if (pull.state !== "open") {
@@ -52,8 +67,7 @@ function obstacleOf({ pull, head, comments }) {
   if (!pull.labels.some(({ name }) => name === LABEL)) {
     return `the pull request does not have the label ${LABEL}`;
   }
-  const answers = comments.filter((comment) => isOurs(comment) && authorOf(comment) === PROJECT);
-  if (answers.some(({ body }) => verdictOf(body)?.commit === head)) {
+  if (isAnswered(comments, head)) {
     return `${PROJECT} answered on this commit already`;
   }
   return undefined;
