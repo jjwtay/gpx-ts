@@ -5,6 +5,7 @@
     { "path": "packages/gpx11/tsconfig.build.json" },
     { "path": "packages/extensions/tsconfig.build.json" },
     { "path": "packages/parser/tsconfig.build.json" },
-    { "path": "packages/geojson/tsconfig.build.json" }
+    { "path": "packages/geojson/tsconfig.build.json" },
+    { "path": "packages/stats/tsconfig.build.json" }
   ]
 }

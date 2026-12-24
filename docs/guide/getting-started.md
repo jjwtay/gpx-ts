@@ -49,7 +49,8 @@ To have one set of types for both versions, use
 [`toGpx11(document)`](/packages/parser#converting-gpx-1-0-to-gpx-1-1).
 
 Real files are often not quite valid GPX. `parseGpx` forgives the common
-differences, and can be told not to, or to read on past errors. See
+differences, and leaves out what it cannot read. Pass `onReport` to be told what,
+or `errors: "throw"` to stop at the first error. See
 [Files that are not valid GPX](/guide/read-options).
 
 ## Read heart rate and power
@@ -72,6 +73,16 @@ a document of either version, and GeoJSON to GPX:
 import { toGeoJson } from "@gpx-ts/geojson";
 
 const geojson = toGeoJson(document);
+```
+
+## Distance, duration and climb
+
+[`@gpx-ts/stats`](/packages/stats) works them out for a track or a route:
+
+```ts
+import { trackStats } from "@gpx-ts/stats";
+
+const { distance, duration, elevation } = trackStats(track);
 ```
 
 ## Build a document

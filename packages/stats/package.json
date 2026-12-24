@@ -1,0 +1,47 @@
+{
+  "name": "@gpx-ts/stats",
+  "version": "0.1.0",
+  "description": "Distance, duration, speed and climb of GPX tracks and routes.",
+  "keywords": [
+    "distance",
+    "elevation",
+    "gps",
+    "gpx",
+    "statistics",
+    "typescript"
+  ],
+  "homepage": "https://jjwtay.github.io/gpx-ts/packages/stats",
+  "bugs": "https://github.com/jjwtay/gpx-ts/issues",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jjwtay/gpx-ts.git",
+    "directory": "packages/stats"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "@gpx-ts/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -b tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "prepack": "node ../../scripts/source-condition.ts strip",
+    "postpack": "node ../../scripts/source-condition.ts restore"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

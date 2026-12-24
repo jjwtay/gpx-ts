@@ -24,6 +24,7 @@ describe("API_PACKAGES", () => {
       "@gpx-ts/parser",
       "@gpx-ts/extensions",
       "@gpx-ts/geojson",
+      "@gpx-ts/stats",
       "@gpx-ts/gpx11",
       "@gpx-ts/gpx10",
     ]);

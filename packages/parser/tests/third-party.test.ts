@@ -18,7 +18,7 @@ import {
 import { elementPaths, values } from "./helpers/gpx-content.js";
 import { gpxTree } from "./helpers/gpx-tree.js";
 
-const strict = { read: strictReadOptions };
+const strict = { read: strictReadOptions, errors: "throw" } as const;
 
 /** The tree of a file, without the `xsi:schemaLocation` that is not kept. */
 function treeOf(xml: string) {
@@ -81,11 +81,11 @@ describe.each(SLOPPY_THIRD_PARTY_FILES)("%s, which is not valid GPX", (path, err
 });
 
 describe.each(BROKEN_THIRD_PARTY_FILES)("%s, with %i points without a position", (path, count) => {
-  it('is read without those points, with errors: "report"', () => {
+  it("is read without those points, unless errors throw", () => {
     const xml = thirdPartyFile(path);
-    expect(() => parseGpx(xml, adapter)).toThrow(/\/@(lat|lon)/);
+    expect(() => parseGpx(xml, adapter, { errors: "throw" })).toThrow(/\/@(lat|lon)/);
     const reports: GpxReadReport[] = [];
-    parseGpx(xml, adapter, { errors: "report", onReport: (report) => reports.push(report) });
+    parseGpx(xml, adapter, { onReport: (report) => reports.push(report) });
     expect(reports.filter(({ reason }) => reason === "invalid")).toHaveLength(count);
   });
 });

@@ -167,14 +167,15 @@ these by default:
 | Elements in another order than the schema: `<name>` before `<ele>` in a point     | The same as in order         |
 
 All but the last are the default _read options_, `defaultReadOptions`. Pass
-`strictReadOptions` to forgive none of them; a document that differs then
-throws an `XmlDataError` that says where:
+`strictReadOptions` to forgive none of them. With `errors: "throw"` a document
+that differs then throws an `XmlDataError` that says where; without it, what
+differs is left out, as in [Files with errors](#files-with-errors):
 
 ```ts
 import { defaultReadOptions, parseGpx, strictReadOptions } from "@gpx-ts/parser";
 
 parseGpx(xml, fastXmlParserAdapter); // forgiving
-parseGpx(xml, fastXmlParserAdapter, { read: strictReadOptions });
+parseGpx(xml, fastXmlParserAdapter, { read: strictReadOptions, errors: "throw" });
 
 // The defaults, with one of them changed:
 parseGpx(xml, fastXmlParserAdapter, {
@@ -197,13 +198,11 @@ range of numbers are never checked, and `NaN` and `INF` are read as numbers.
 
 ### Files with errors
 
-Other values that do not fit, such as `<ele>high</ele>`, throw, and the rest of
-the file is lost. With `errors: "report"` they are left out, and the rest is
-read:
+Other values that do not fit, such as `<ele>high</ele>`, are left out, and the
+rest of the file is read. Nothing tells you so unless you pass `onReport`:
 
 ```ts
 const document = parseGpx(xml, fastXmlParserAdapter, {
-  errors: "report",
   onReport: ({ path, message }) => console.warn(`${path}: ${message}`),
 });
 // /gpx/trk[0]/trkseg[0]/trkpt[7]/ele: expected a number, got "high"
@@ -213,12 +212,22 @@ const document = parseGpx(xml, fastXmlParserAdapter, {
   `<trkpt>` without a `lon`.
 - A document that is not XML, or not GPX, throws all the same.
 
+To turn this off, pass `errors: "throw"`. The first such value then throws an
+`XmlDataError`, and nothing of the file is read:
+
+```ts
+parseGpx(xml, fastXmlParserAdapter, { errors: "throw" });
+```
+
+Do so when a file with a part missing is worse than no file, such as when you
+check files, or write back what you read.
+
 ### What is left out
 
 An element that GPX does not have, or not in that place, is left out without an
 error, such as a `<speed>` in a GPX 1.1 point that is not in `<extensions>`.
-Pass `onReport`, also without `errors`, to be told about those, and about what
-the read options left out or filled in.
+Pass `onReport`, also with `errors: "throw"`, to be told about those, and about
+what the read options left out or filled in.
 
 ## One version only
 

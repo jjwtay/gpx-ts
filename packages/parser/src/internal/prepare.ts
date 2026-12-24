@@ -21,6 +21,9 @@ export interface Prepared {
   readonly options: XmlReadOptions;
 }
 
+/** The generated parsers want an `onReport` with `errors: "report"`. */
+const reportNothing = (): void => {};
+
 /** The attributes that the root needs and does not have, or has wrong, with what they are read as. */
 function inferred(
   attributes: Readonly<Record<string, string>>,
@@ -63,7 +66,7 @@ function withAttributes(
 export function prepare(
   document: XmlDocument,
   version: GpxVersion,
-  { read = defaultReadOptions, errors, onReport }: ParseGpxOptions = {},
+  { read = defaultReadOptions, errors = "report", onReport }: ParseGpxOptions = {},
 ): Prepared {
   const { root: mode = "exact", namespaceAliases = {}, emptyScalars, repeatedExtensions } = read;
   const { name, namespace, attributes } = rootOf(document);
@@ -73,8 +76,8 @@ export function prepare(
     // Only for a root without a namespace: elsewhere `xmlns=""` is meant.
     namespaceAliases: namespace === "" ? aliases : namespaceAliases,
     ...(emptyScalars === undefined ? {} : { emptyScalars }),
-    ...(errors === undefined ? {} : { errors }),
-    ...(onReport === undefined ? {} : { onReport }),
+    errors,
+    onReport: onReport ?? reportNothing,
   };
   if (name !== "gpx" || aliased(namespace, aliases) !== GPX_NAMESPACES[version]) {
     return { document, options };

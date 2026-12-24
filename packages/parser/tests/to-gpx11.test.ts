@@ -67,7 +67,9 @@ describe("toGpx11", () => {
       extensions: { content },
     });
     const built = buildGpx(document, adapter);
-    expect(parseGpx(built, adapter, { read: strictReadOptions })).toEqual(document);
+    expect(parseGpx(built, adapter, { read: strictReadOptions, errors: "throw" })).toEqual(
+      document,
+    );
     for (const element of ["<urlname>", "<url>", "<email>"]) {
       expect(built).not.toContain(element);
     }

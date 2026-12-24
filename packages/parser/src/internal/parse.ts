@@ -17,9 +17,9 @@ import { versionOf } from "./version.js";
  * with an element that has no value. Pass other {@link GpxReadOptions} as
  * `read` in `options`, such as {@link strictReadOptions} to forgive nothing.
  *
- * Any other value that does not fit throws, and one bad value then loses the
- * whole document. With `errors: "report"` it is left out and reported to
- * `onReport` instead.
+ * Any other value that does not fit is left out and reported to `onReport`, so
+ * pass that to know what is missing. With `errors: "throw"` the first one
+ * throws instead, and the whole document is lost.
  *
  * When the version is known beforehand, `parseGpx` of `@gpx-ts/parser/gpx10`
  * or `@gpx-ts/parser/gpx11` reads that version only, without the code for
@@ -30,10 +30,10 @@ import { versionOf } from "./version.js";
  * @param options - How a document that is not valid GPX is read; see {@link ParseGpxOptions}.
  * @returns The document with its version; see {@link GpxDocument}.
  * @throws `XmlDataError` from `@xmlez/adapter` when the root element is not
- * `<gpx>` or the content does not fit the types, in a way the read options
- * do not forgive and `errors: "report"` cannot leave out; a `TypeError` when
- * the options make no sense, such as `errors: "report"` without `onReport`; and
- * what the adapter throws when `xml` is not well-formed.
+ * `<gpx>`, and with `errors: "throw"` also when the content does not fit the
+ * types in a way that the read options do not forgive; a `TypeError` when the
+ * options make no sense, such as a namespace alias of `""`; and what the
+ * adapter throws when `xml` is not well-formed.
  *
  * @example
  * ```ts
@@ -49,12 +49,12 @@ import { versionOf } from "./version.js";
  * ```
  *
  * @example
- * All that can be read of a document with errors:
+ * Being told what is left out, or throwing instead:
  * ```ts
- * const document = parseGpx(xml, fastXmlParserAdapter, {
- *   errors: "report",
+ * parseGpx(xml, fastXmlParserAdapter, {
  *   onReport: ({ path, message }) => console.warn(`${path}: ${message}`),
  * });
+ * parseGpx(xml, fastXmlParserAdapter, { errors: "throw" });
  * ```
  */
 export function parseGpx(xml: string, adapter: XmlAdapter, options?: ParseGpxOptions): GpxDocument {

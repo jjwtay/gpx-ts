@@ -8,6 +8,7 @@ devices and apps exchange waypoints, routes and tracks.
 | [`@gpx-ts/parser`](/packages/parser)         | Parses GPX into typed objects, and builds it                      |
 | [`@gpx-ts/extensions`](/packages/extensions) | Reads and writes extensions: heart rate, power, styles, geocaches |
 | [`@gpx-ts/geojson`](/packages/geojson)       | Converts GPX to GeoJSON and back                                  |
+| [`@gpx-ts/stats`](/packages/stats)           | Distance, duration, speed and climb of tracks and routes          |
 | [`@gpx-ts/gpx11`](/packages/gpx11)           | Types for GPX 1.1                                                 |
 | [`@gpx-ts/gpx10`](/packages/gpx10)           | Types for GPX 1.0                                                 |
 
@@ -19,4 +20,5 @@ and the parser is generated from the types with
 [GPX versions](/guide/versions), and reading
 [files that are not valid GPX](/guide/read-options).
 
-Next: [Getting started](/guide/getting-started).
+Next: [Getting started](/guide/getting-started), or
+[Coming from togeojson or gpxjs](/guide/coming-from).

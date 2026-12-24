@@ -45,7 +45,9 @@ export type GpxDocument = Gpx10Document | Gpx11Document;
  *
  * {@link parseGpx} reads with {@link defaultReadOptions} unless it is given
  * others in {@link ParseGpxOptions.read}; {@link strictReadOptions} forgives
- * nothing. The options change what is read, not what is written.
+ * nothing. What is not forgiven is left out, or throws: see
+ * {@link ParseGpxOptions.errors}. Where an option here says that something is
+ * an error, that decides what happens. The options change what is read, not what is written.
  *
  * @example
  * The defaults with one of them changed:
@@ -60,7 +62,7 @@ export type GpxDocument = Gpx10Document | Gpx11Document;
 export interface GpxReadOptions {
   /**
    * What happens with a `<gpx>` root element that does not have all that it
-   * needs. `"exact"` throws. `"infer"` fills it in:
+   * needs. With `"exact"` it is an error. `"infer"` fills it in:
    *
    * - In a document without a namespace, elements are read as those of the
    *   version that the `version` attribute says, or else of GPX 1.1.
@@ -87,8 +89,8 @@ export interface GpxReadOptions {
   readonly namespaceAliases?: Readonly<Record<string, string>>;
   /**
    * What an element or attribute that takes a number or one of a list of
-   * words is read as when it has no value, such as `<ele/>`. `"error"`
-   * throws. `"absent"` reads it as if it were not in the document. Elements
+   * words is read as when it has no value, such as `<ele/>`. With
+   * `"error"` it is an error. `"absent"` reads it as if it were not in the document. Elements
    * that take text, such as `<name/>`, are read as `""` with either.
    *
    * @defaultValue `"error"`
@@ -96,7 +98,7 @@ export interface GpxReadOptions {
   readonly emptyScalars?: "error" | "absent";
   /**
    * What happens with an element that has more than one `<extensions>`, where
-   * GPX allows one. `"error"` throws. `"merge"` reads them as one that has the
+   * GPX allows one. With `"error"` it is an error. `"merge"` reads them as one that has the
    * content of all. Exports of Apple Watch workouts have an `<extensions>` for
    * each extension.
    *
@@ -165,8 +167,11 @@ export interface ParseGpxOptions {
   readonly read?: GpxReadOptions;
   /**
    * What happens with content that does not fit the types and that `read` does
-   * not forgive. `"throw"` throws an `XmlDataError`. `"report"` leaves it out,
-   * calls `onReport` and reads on:
+   * not forgive. `"report"` leaves it out, tells `onReport` and reads on.
+   * Without `onReport` nothing tells that something was left out. `"throw"`
+   * throws an `XmlDataError` at the first error, and the whole document is lost.
+   *
+   * With `"report"`:
    *
    * - A value that cannot be read is left out, and so is an object without
    *   something that it needs, such as a `<trkpt>` without a `lon`.
@@ -175,13 +180,13 @@ export interface ParseGpxOptions {
    *
    * A document that is not XML, or not a `<gpx>` element, throws with either.
    *
-   * @defaultValue `"throw"`
+   * @defaultValue `"report"`
    */
   readonly errors?: "throw" | "report";
   /**
    * Is called for all that the document has and the result does not, such as
-   * an element that GPX does not have. `errors: "report"` needs it. It does not
-   * change what is read, and an error that it throws stops the parsing. The
+   * an element that GPX does not have, or a value that cannot be read. It does
+   * not change what is read, and an error that it throws stops the parsing. The
    * reports are not in the order of the document.
    *
    * @defaultValue None: such content is left out without a sign.

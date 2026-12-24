@@ -29,7 +29,7 @@ describe("more than one <extensions> in an element", () => {
   });
 
   it("throw with the strict options", () => {
-    expect(() => parseGpx(repeated, adapter, { read: strictReadOptions })).toThrow(
+    expect(() => parseGpx(repeated, adapter, { read: strictReadOptions, errors: "throw" })).toThrow(
       /expected at most one <extensions>/,
     );
   });

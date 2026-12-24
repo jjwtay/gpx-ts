@@ -17,7 +17,9 @@ describe.each(FILES)("buildGpx of GPX %s", (version, xml) => {
   it("gives the same GPX as was parsed", () => {
     const built = buildGpx(document, adapter);
     expect(gpxTree(built, adapter)).toEqual(gpxTree(xml, adapter));
-    expect(parseGpx(built, adapter, { read: strictReadOptions })).toEqual(document);
+    expect(parseGpx(built, adapter, { read: strictReadOptions, errors: "throw" })).toEqual(
+      document,
+    );
   });
 
   it("writes elements without a prefix by default", () => {
@@ -45,7 +47,9 @@ describe("buildGpx", () => {
       version: "1.1",
       gpx: { kind: "gpx", version: "1.0", creator: "test" },
     };
-    expect(parseGpx(buildGpx(document, adapter), adapter, { read: strictReadOptions })).toEqual({
+    expect(
+      parseGpx(buildGpx(document, adapter), adapter, { read: strictReadOptions, errors: "throw" }),
+    ).toEqual({
       version: "1.1",
       gpx: { kind: "gpx", version: "1.1", creator: "test" },
     });
