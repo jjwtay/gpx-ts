@@ -1,6 +1,6 @@
 /**
  * Posts an answer of gpx-ts on an issue of xmlez, after the user approved it, then
- * removes our label if it is there.
+ * removes our labels if they are there.
  *
  *     node post.mjs 37 answer.md --seen 2026-12-23T15:26:48Z [--dry-run]
  *
@@ -20,6 +20,7 @@ import {
   OWNER,
   removeLabel,
   REPOSITORY,
+  REVIEW_LABEL,
 } from "./github.mjs";
 
 const { values, positionals } = parseArgs({
@@ -62,7 +63,9 @@ if (values["dry-run"]) {
       file,
     ).trim(),
   );
-  if (labels.nodes.some(({ name }) => name === LABEL)) {
-    removeLabel(number);
+  for (const { name } of labels.nodes) {
+    if (name === LABEL || name === REVIEW_LABEL) {
+      removeLabel(number, name);
+    }
   }
 }
