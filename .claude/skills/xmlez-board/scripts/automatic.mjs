@@ -127,6 +127,10 @@ function verdictObstacleOf(line, answer) {
   if (!VERDICT.test(line) && !isRecommendation) {
     return "the third line has to start with a verdict in bold, or with a recommendation";
   }
+  // `board.mjs` takes these words in bold for a verdict, wherever they are.
+  if (isRecommendation && /\*\*sign off/i.test(answer)) {
+    return 'a recommendation cannot have "**Sign off" in it, which reads as a sign-off';
+  }
   const objection = isRecommendation || SIGN_OFF.test(line) ? objectionOf(answer) : undefined;
   return objection?.isIncomplete || !isRecommendation ? objection?.reason : undefined;
 }
