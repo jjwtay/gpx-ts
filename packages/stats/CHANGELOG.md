@@ -1,0 +1,7 @@
+# @gpx-ts/stats
+
+## 0.2.0
+
+### Minor Changes
+
+- e88c319: New package `@gpx-ts/stats`: the distance, duration, speed and climb of tracks and routes, with `trackStats`, `routeStats` and `pointStats`, and `cumulativeDistances` and `distanceBetween`.
