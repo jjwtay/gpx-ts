@@ -1,5 +1,19 @@
 # @gpx-ts/parser
 
+## 0.2.0
+
+### Minor Changes
+
+- e88c319: `parseGpx` now reads on past errors by default. A value that cannot be read, such as `<ele>high</ele>`, or a point without a position is left out, where it was an `XmlDataError` that lost the whole document. `errors: "report"` is the default, and no longer needs `onReport`.
+
+  **To keep what it did before,** pass `errors: "throw"`. Do so wherever you pass `read: strictReadOptions` as well: without it, what the strict options do not forgive is now left out, unless it is wrong with the root element. Pass `onReport` to be told what is left out.
+
+### Patch Changes
+
+- @gpx-ts/extensions@0.2.0
+  - @gpx-ts/gpx10@0.2.0
+  - @gpx-ts/gpx11@0.2.0
+
 ## 0.1.0
 
 ### Minor Changes
