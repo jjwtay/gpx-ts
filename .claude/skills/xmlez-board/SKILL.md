@@ -6,7 +6,7 @@ argument-hint: "[issue numbers]"
 
 # Check the xmlez board
 
-xmlez does not build a change before kml-ts, gpx-ts and gml-ts have each signed off on the current version of its issue. This skill finds what waits for gpx-ts, evaluates it, and reports to the user. The user decides what is posted, except in a run whose task says that it is an automatic review: that follows section 5.
+xmlez does not build a change before kml-ts, gpx-ts, gml-ts and aixm-ts have each signed off on the current version of its issue. This skill finds what waits for gpx-ts, evaluates it, and reports to the user. The user decides what is posted, except in a run whose task says that it is an automatic review: that follows section 5.
 
 ## 1. Find what waits for us
 
@@ -33,7 +33,7 @@ Follow "Reviewing xmlez Issues" in `AGENTS.md`. It has the plan and what we pref
 - **Reproduce the problem** with the installed version before judging the fix.
 - **Test the proposal** when it can be done in reasonable time. Copy `node_modules` to the scratchpad and change the copy, or clone and build `main` of xmlez there. Then run `node scripts/generate.ts --check` in a copy of this repository that uses it: that tells whether our generated modules change. Never change this repository or its `node_modules` for a trial.
 - **Look for what the issue does not mention:** valid documents that are rejected or change when written back, values that change without a type error, names that can clash, and cases beside the examples. For questions about XML Schema, ask another validator, such as `xmllint-wasm` installed in the scratchpad.
-- **Read what kml-ts and gml-ts say,** and judge for yourself. Refer to a point they made already instead of repeating it.
+- **Read what kml-ts, gml-ts and aixm-ts say,** and judge for yourself. Refer to a point they made already instead of repeating it.
 - **When xmlez has built something,** test that code against what was agreed.
 
 Keep track of what you tested and what you only reasoned, since both the report and the answer have to say which is which.
