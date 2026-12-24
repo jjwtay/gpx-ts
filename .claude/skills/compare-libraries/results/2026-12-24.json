@@ -1,0 +1,354 @@
+{
+  "date": "2026-12-24",
+  "node": "v24.11.1",
+  "libraries": [
+    {
+      "id": "gpx-ts",
+      "name": "@gpx-ts/parser",
+      "version": "0.2.0",
+      "weeklyDownloads": 210,
+      "size": {
+        "read": 7.3,
+        "both": 14.6
+      },
+      "accuracy": {
+        "filesRead": 23,
+        "files": 23,
+        "misread": {},
+        "broken": {
+          "bad.gpx": "0 of 5 points",
+          "gpx_missing_values.gpx": "8 of 9 points"
+        },
+        "unusual": {
+          "no namespace": "2 points",
+          "https namespace": "2 points",
+          "elements with a prefix": "2 points",
+          "an elevation that is no number": "2 points",
+          "a third point without lon": "2 points",
+          "a file that is cut off": "error",
+          "KML": "error",
+          "not XML": "error"
+        },
+        "keptPercent": 100,
+        "mostLost": {},
+        "writeProblems": {}
+      },
+      "speed": {
+        "read": 421,
+        "write": 306
+      }
+    },
+    {
+      "id": "togeojson",
+      "name": "@tmcw/togeojson",
+      "note": "gives GeoJSON, which has no line of one point",
+      "version": "7.1.4",
+      "weeklyDownloads": 619771,
+      "size": {
+        "read": 1.8
+      },
+      "accuracy": {
+        "filesRead": 19,
+        "files": 23,
+        "misread": {
+          "gpx10.gpx": "4 of 5 points",
+          "gpx11.gpx": "4 of 5 points",
+          "gpx1.0_with_all_fields.gpx": "7 of 8 points",
+          "gpx1.1_with_all_fields.gpx": "7 of 8 points"
+        },
+        "broken": {
+          "bad.gpx": "0 of 5 points",
+          "gpx_missing_values.gpx": "8 of 9 points"
+        },
+        "unusual": {
+          "no namespace": "2 points",
+          "https namespace": "2 points",
+          "elements with a prefix": "0 points",
+          "an elevation that is no number": "2 points",
+          "a third point without lon": "2 points",
+          "a file that is cut off": "error",
+          "KML": "0 points",
+          "not XML": "error"
+        }
+      },
+      "speed": {
+        "read": 648
+      }
+    },
+    {
+      "id": "gpxjs",
+      "name": "@we-gold/gpxjs",
+      "version": "1.2.1",
+      "weeklyDownloads": 6386,
+      "size": {
+        "read": 3.8,
+        "both": 4.2
+      },
+      "accuracy": {
+        "filesRead": 23,
+        "files": 23,
+        "misread": {},
+        "broken": {
+          "bad.gpx": "5 of 5 points",
+          "gpx_missing_values.gpx": "9 of 9 points"
+        },
+        "unusual": {
+          "no namespace": "2 points",
+          "https namespace": "2 points",
+          "elements with a prefix": "0 points",
+          "an elevation that is no number": "2 points",
+          "a third point without lon": "3 points",
+          "a file that is cut off": "0 points",
+          "KML": "0 points",
+          "not XML": "0 points"
+        },
+        "keptPercent": 98.6,
+        "mostLost": {
+          "/gpx/trk/trkseg/trkpt/extensions/PowerExtension/PowerInWatts": 17,
+          "/gpx/time": 5,
+          "/gpx/bounds/@minlat": 5,
+          "/gpx/bounds/@minlon": 5,
+          "/gpx/bounds/@maxlat": 5,
+          "/gpx/bounds/@maxlon": 5,
+          "/gpx/name": 3,
+          "/gpx/author": 3,
+          "/gpx/email": 3,
+          "/gpx/url": 3,
+          "/gpx/urlname": 3,
+          "/gpx/keywords": 3
+        },
+        "writeProblems": {}
+      },
+      "speed": {
+        "read": 221,
+        "write": 102
+      }
+    },
+    {
+      "id": "format-gpx",
+      "name": "@ac-kit/format-gpx",
+      "note": "read in its lenient mode",
+      "version": "0.1.3",
+      "weeklyDownloads": 43,
+      "size": {
+        "read": 18.8,
+        "both": 23.6
+      },
+      "accuracy": {
+        "filesRead": 23,
+        "files": 23,
+        "misread": {},
+        "broken": {
+          "bad.gpx": "0 of 5 points",
+          "gpx_missing_values.gpx": "8 of 9 points"
+        },
+        "unusual": {
+          "no namespace": "2 points",
+          "https namespace": "error",
+          "elements with a prefix": "2 points",
+          "an elevation that is no number": "2 points",
+          "a third point without lon": "2 points",
+          "a file that is cut off": "error",
+          "KML": "error",
+          "not XML": "error"
+        },
+        "keptPercent": 99.7,
+        "mostLost": {
+          "/gpx/trk/trkseg/trkpt/extensions/PowerExtension/PowerInWatts": 17
+        },
+        "writeProblems": {}
+      },
+      "speed": {
+        "read": 262,
+        "write": 298
+      }
+    },
+    {
+      "id": "gpx-parser-builder",
+      "name": "gpx-parser-builder",
+      "version": "1.2.0",
+      "weeklyDownloads": 881,
+      "size": {
+        "both": 26.5
+      },
+      "accuracy": {
+        "filesRead": 19,
+        "files": 23,
+        "misread": {
+          "gpx10.gpx": "object.rtept.map is not a function",
+          "gpx11.gpx": "object.rtept.map is not a function",
+          "gpx1.0_with_all_fields.gpx": "Cannot create property 'link' on string ''",
+          "gpx1.1_with_all_fields.gpx": "Cannot create property 'link' on string ''"
+        },
+        "broken": {
+          "bad.gpx": "object.rtept.map is not a function",
+          "gpx_missing_values.gpx": "Cannot read properties of undefined (reading 'lat')"
+        },
+        "unusual": {
+          "no namespace": "2 points",
+          "https namespace": "2 points",
+          "elements with a prefix": "error",
+          "an elevation that is no number": "2 points",
+          "a third point without lon": "3 points",
+          "a file that is cut off": "error",
+          "KML": "error",
+          "not XML": "error"
+        },
+        "keptPercent": 90.3,
+        "mostLost": {
+          "/gpx/trk/trkseg/trkpt/time": 193,
+          "/gpx/rte/rtept/@lat": 12,
+          "/gpx/rte/rtept/@lon": 12,
+          "/gpx/wpt/@lat": 8,
+          "/gpx/wpt/@lon": 8,
+          "/gpx/rte/name": 6,
+          "/gpx/rte/desc": 6,
+          "/gpx/trk/trkseg/trkpt/@lat": 6,
+          "/gpx/trk/trkseg/trkpt/@lon": 6,
+          "/gpx/time": 5,
+          "/gpx/bounds/@minlat": 5,
+          "/gpx/bounds/@minlon": 5
+        },
+        "writeProblems": {}
+      },
+      "speed": {
+        "read": 220,
+        "write": 133
+      }
+    },
+    {
+      "id": "gpxparser",
+      "name": "gpxparser",
+      "version": "3.0.8",
+      "weeklyDownloads": 2000,
+      "size": {
+        "read": 2.1
+      },
+      "accuracy": {
+        "filesRead": 22,
+        "files": 23,
+        "misread": {
+          "zero_elevation.gpx": "0 of 3 points"
+        },
+        "broken": {
+          "bad.gpx": "5 of 5 points",
+          "gpx_missing_values.gpx": "9 of 9 points"
+        },
+        "unusual": {
+          "no namespace": "2 points",
+          "https namespace": "2 points",
+          "elements with a prefix": "0 points",
+          "an elevation that is no number": "2 points",
+          "a third point without lon": "3 points",
+          "a file that is cut off": "0 points",
+          "KML": "0 points",
+          "not XML": "0 points"
+        }
+      },
+      "speed": {
+        "read": 994
+      }
+    },
+    {
+      "id": "trackswap",
+      "name": "trackswap",
+      "note": "a model of activities, not of GPX",
+      "version": "0.3.0",
+      "weeklyDownloads": 1428,
+      "size": {
+        "both": "does not bundle"
+      },
+      "accuracy": {
+        "filesRead": 23,
+        "files": 23,
+        "misread": {},
+        "broken": {
+          "bad.gpx": "5 of 5 points",
+          "gpx_missing_values.gpx": "8 of 9 points"
+        },
+        "unusual": {
+          "no namespace": "2 points",
+          "https namespace": "2 points",
+          "elements with a prefix": "error",
+          "an elevation that is no number": "2 points",
+          "a third point without lon": "2 points",
+          "a file that is cut off": "2 points",
+          "KML": "error",
+          "not XML": "error"
+        },
+        "keptPercent": 46.1,
+        "mostLost": {
+          "/gpx/trk/trkseg/trkpt/ele": 811,
+          "/gpx/trk/trkseg/trkpt/@lon": 809,
+          "/gpx/trk/trkseg/trkpt/@lat": 801,
+          "/gpx/trk/trkseg/trkpt/time": 192,
+          "/gpx/trk/trkseg/trkpt/extensions/speed": 44,
+          "/gpx/trk/trkseg/trkpt/extensions/course": 44,
+          "/gpx/trk/trkseg/trkpt/extensions/hAcc": 44,
+          "/gpx/trk/trkseg/trkpt/extensions/vAcc": 44,
+          "/gpx/rte/rtept/@lat": 22,
+          "/gpx/rte/rtept/@lon": 22,
+          "/gpx/trk/extensions/time": 21,
+          "/gpx/trk/extensions/label/point/@lat": 21
+        },
+        "writeProblems": {
+          "gpx11.gpx": "wrote XML that cannot be read: Error constructing the DOM: NamespaceError: prefix is non-null and namespace is null",
+          "gpx1.1_with_all_fields.gpx": "wrote XML that cannot be read: Error constructing the DOM: NamespaceError: prefix is non-null and namespace is null",
+          "opencpn.gpx": "wrote XML that cannot be read: Error constructing the DOM: NamespaceError: prefix is non-null and namespace is null"
+        }
+      },
+      "speed": {
+        "read": 134,
+        "write": 110
+      }
+    },
+    {
+      "id": "sports-lib",
+      "name": "@sports-alliance/sports-lib",
+      "note": "activities only: no files with just routes or waypoints. AGPL",
+      "version": "23.14.0",
+      "weeklyDownloads": 2677,
+      "size": {
+        "read": 198.3
+      },
+      "accuracy": {
+        "filesRead": 8,
+        "files": 23,
+        "misread": {
+          "gpx10.gpx": "1 of 5 points",
+          "gpx11.gpx": "1 of 5 points",
+          "Mojstrovka.gpx": "1 of 184 points",
+          "brouter_with_link.gpx": "No activities found in GPX; use importRoutesFromGPX for routes",
+          "cerknicko-jezero-no-creator.gpx": "296 of 303 points",
+          "gpx1.0_with_all_fields.gpx": "1 of 8 points",
+          "gpx1.1_with_all_fields.gpx": "1 of 8 points",
+          "gpx_with_garmin_extension.gpx": "No activities found",
+          "unicode2.gpx": "No activities found in GPX; use importRoutesFromGPX for routes",
+          "unicode_with_bom.gpx": "No activities found",
+          "empty_ele.gpx": "1 of 2 points",
+          "opencpn.gpx": "No activities found in GPX; use importRoutesFromGPX for routes",
+          "run.gpx": "205 of 206 points",
+          "style.gpx": "No activities found in GPX; use importRoutesFromGPX for routes",
+          "wpt.gpx": "No activities found"
+        },
+        "broken": {
+          "bad.gpx": "0 of 5 points",
+          "gpx_missing_values.gpx": "6 of 9 points"
+        },
+        "unusual": {
+          "no namespace": "2 points",
+          "https namespace": "2 points",
+          "elements with a prefix": "2 points",
+          "an elevation that is no number": "2 points",
+          "a third point without lon": "2 points",
+          "a file that is cut off": "error",
+          "KML": "error",
+          "not XML": "error"
+        }
+      },
+      "speed": {
+        "read": 470
+      }
+    }
+  ]
+}
