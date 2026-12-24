@@ -16,6 +16,7 @@ type Read<T> = (
 interface Child {
   readonly element: XmlElement;
   readonly scope: Scope;
+  readonly tag: string;
   readonly name: string;
 }
 
@@ -109,6 +110,26 @@ function orAbsent<T>(read: Scalar<T>): Scalar<T | undefined> {
       : read(text, path, options);
 }
 
+type Defined<T> = {
+  [K in keyof T as undefined extends T[K] ? never : K]: T[K];
+} & { [K in keyof T as undefined extends T[K] ? K : never]?: Exclude<T[K], undefined> };
+
+function defined<const T extends object>(members: T): Defined<T>;
+function defined(members: Readonly<Record<string, unknown>>): object {
+  const result: Record<string, unknown> = {};
+  for (const name in members) {
+    const value = members[name];
+    if (value !== undefined && Object.prototype.hasOwnProperty.call(members, name)) {
+      result[name] = value;
+    }
+  }
+  return result;
+}
+
+function filled<T extends { readonly length: number }>(values: T): T | undefined {
+  return values.length === 0 ? undefined : values;
+}
+
 function scopeOf(element: XmlElement, parent: Scope): Scope {
   let scope = parent;
   for (const [name, value] of Object.entries(getAttributes(element))) {
@@ -127,6 +148,16 @@ function namespaceOf(scope: Scope, prefix: string, options: XmlReadOptions): str
   return typeof alias === "string" ? alias : uri;
 }
 
+function clarkName(tag: string, scope: Scope, options: XmlReadOptions): string {
+  const colon = tag.indexOf(":");
+  const prefix = colon === -1 ? "" : tag.slice(0, colon);
+  return "{" + namespaceOf(scope, prefix, options) + "}" + tag.slice(colon + 1);
+}
+
+function is(child: Child, name: string): boolean {
+  return child.name === name || child.tag === name;
+}
+
 function matches(
   element: XmlElement,
   scope: Scope,
@@ -134,12 +165,7 @@ function matches(
   options: XmlReadOptions,
 ): boolean {
   const tag = getTagName(element);
-  if (!name.startsWith("{")) {
-    return tag === name;
-  }
-  const colon = tag.indexOf(":");
-  const prefix = colon === -1 ? "" : tag.slice(0, colon);
-  return "{" + namespaceOf(scope, prefix, options) + "}" + tag.slice(colon + 1) === name;
+  return tag === name || clarkName(tag, scope, options) === name;
 }
 
 function localName(name: string): string {
@@ -152,20 +178,21 @@ function textOf(element: XmlElement): string {
     .join("");
 }
 
-function childElements(
-  element: XmlElement,
-  scope: Scope,
-  names: readonly string[],
-  options: XmlReadOptions,
-): Child[] {
-  return getChildren(element).flatMap((node): Child[] => {
-    if (isXmlText(node)) {
-      return [];
+function childElements(element: XmlElement, scope: Scope, options: XmlReadOptions): Child[] {
+  const children: Child[] = [];
+  for (const node of getChildren(element)) {
+    if (!isXmlText(node)) {
+      const childScope = scopeOf(node, scope);
+      const tag = getTagName(node);
+      children.push({
+        element: node,
+        scope: childScope,
+        tag,
+        name: clarkName(tag, childScope, options),
+      });
     }
-    const childScope = scopeOf(node, scope);
-    const name = names.find((candidate) => matches(node, childScope, candidate, options));
-    return name === undefined ? [] : [{ element: node, scope: childScope, name }];
-  });
+  }
+  return children;
 }
 
 function attributeValue<T>(
@@ -214,27 +241,36 @@ function scalarElement<T>(read: Scalar<T>): Read<T> {
       if (value === undefined) {
         reportEmpty(path, elementName(element, scope, options), options);
       }
-      reportUnread(element, path, scope, [], [], true, options);
+      reportUnread(element, childElements(element, scope, options), path, scope, [], [], true, options);
     }
     return value;
   };
 }
 
 function one<T>(
-  element: XmlElement,
+  children: readonly Child[],
   path: string,
-  scope: Scope,
   name: string,
   read: Read<T>,
   options: XmlReadOptions,
   needed = false,
 ): T | undefined {
-  const found = childElements(element, scope, [name], options);
+  let first: Child | undefined;
+  let count = 0;
+  for (const child of children) {
+    if (is(child, name)) {
+      first ??= child;
+      count++;
+    }
+  }
+  if (first === undefined) {
+    return undefined;
+  }
   const tooMany = (): XmlDataError =>
-    new XmlDataError(path, "expected at most one <" + localName(name) + ">, found " + found.length);
+    new XmlDataError(path, "expected at most one <" + localName(name) + ">, found " + count);
   if (options.errors === "report") {
     return firstReadable(
-      found,
+      children.filter((child) => is(child, name)).map((child) => ({ ...child, name })),
       path,
       (child, at, inner) => read(child.element, at, child.scope, inner),
       tooMany,
@@ -242,27 +278,30 @@ function one<T>(
       options,
     );
   }
-  if (found.length > 1) {
+  if (count > 1) {
     throw tooMany();
   }
-  const [first] = found;
-  return first === undefined
-    ? undefined
-    : read(first.element, path + "/" + localName(name), first.scope, options);
+  return read(first.element, path + "/" + localName(name), first.scope, options);
 }
 
 function many<T>(
-  element: XmlElement,
+  children: readonly Child[],
   path: string,
-  scope: Scope,
   name: string,
   read: Read<T>,
   options: XmlReadOptions,
 ): T[] {
-  return childElements(element, scope, [name], options).flatMap((child, index) => {
-    const at = path + "/" + localName(name) + "[" + index + "]";
-    return kept((inner) => read(child.element, at, child.scope, inner), at, name, options);
-  });
+  const values: T[] = [];
+  let index = 0;
+  for (const child of children) {
+    if (is(child, name)) {
+      const at = path + "/" + localName(name) + "[" + index++ + "]";
+      values.push(
+        ...kept((inner) => read(child.element, at, child.scope, inner), at, name, options),
+      );
+    }
+  }
+  return values;
 }
 
 function freePrefixes(node: XmlNode, declared: ReadonlySet<string>, free: Set<string>): void {
@@ -313,18 +352,19 @@ function selfContained(element: XmlElement, scope: Scope): XmlElement {
 
 function rawChildren(
   element: XmlElement,
+  children: readonly Child[],
   scope: Scope,
   consumed: readonly string[],
   includeText: boolean,
-  options: XmlReadOptions,
 ): XmlNode[] {
+  let next = 0;
   return getChildren(element).flatMap((node): XmlNode[] => {
     if (isXmlText(node)) {
       // Beside elements that other properties read, whitespace is formatting.
       return includeText && (consumed.length === 0 || node["#text"].trim() !== "") ? [node] : [];
     }
-    const childScope = scopeOf(node, scope);
-    return consumed.some((name) => matches(node, childScope, name, options))
+    const child = children[next++];
+    return child !== undefined && consumed.some((name) => is(child, name))
       ? []
       : [selfContained(node, scope)];
   });
@@ -383,7 +423,7 @@ function reportEmpty(path: string, name: string, options: XmlReadOptions): void 
 
 function reportElements(
   reason: XmlReadReportReason,
-  found: readonly Omit<Child, "element">[],
+  found: readonly Pick<Child, "name" | "scope">[],
   path: string,
   message: string,
   options: XmlReadOptions,
@@ -440,6 +480,7 @@ function reportAttributes(
 
 function reportUnread(
   element: XmlElement,
+  children: readonly Child[],
   path: string,
   scope: Scope,
   elements: readonly string[] | "any",
@@ -456,15 +497,12 @@ function reportUnread(
   if (elements === "any") {
     return;
   }
-  const unknown = getChildren(element).flatMap((node) => {
-    if (isXmlText(node)) {
-      return [];
-    }
-    const childScope = scopeOf(node, scope);
-    return elements.some((name) => matches(node, childScope, name, options))
-      ? []
-      : [{ name: elementName(node, childScope, options), scope: childScope }];
-  });
+  const unknown = children
+    .filter((child) => !elements.some((name) => is(child, name)))
+    .map((child) => ({
+      name: elementName(child.element, child.scope, options),
+      scope: child.scope,
+    }));
   reportElements("unknownElement", unknown, path, "unknown element", options);
 }
 
@@ -926,6 +964,40 @@ function settle(element: XmlElement, outer: Outer): XmlElement {
 
 const NAMESPACES: Scope = {"gpx":"http://www.topografix.com/GPX/1/0"};
 
+const N0 = "{http://www.topografix.com/GPX/1/0}name";
+const N1 = "{http://www.topografix.com/GPX/1/0}desc";
+const N2 = "{http://www.topografix.com/GPX/1/0}author";
+const N3 = "{http://www.topografix.com/GPX/1/0}email";
+const N4 = "{http://www.topografix.com/GPX/1/0}url";
+const N5 = "{http://www.topografix.com/GPX/1/0}urlname";
+const N6 = "{http://www.topografix.com/GPX/1/0}time";
+const N7 = "{http://www.topografix.com/GPX/1/0}keywords";
+const N8 = "{http://www.topografix.com/GPX/1/0}bounds";
+const N9 = "{http://www.topografix.com/GPX/1/0}wpt";
+const N10 = "{http://www.topografix.com/GPX/1/0}rte";
+const N11 = "{http://www.topografix.com/GPX/1/0}trk";
+const N12 = "{http://www.topografix.com/GPX/1/0}cmt";
+const N13 = "{http://www.topografix.com/GPX/1/0}src";
+const N14 = "{http://www.topografix.com/GPX/1/0}number";
+const N15 = "{http://www.topografix.com/GPX/1/0}rtept";
+const N16 = "{http://www.topografix.com/GPX/1/0}ele";
+const N17 = "{http://www.topografix.com/GPX/1/0}magvar";
+const N18 = "{http://www.topografix.com/GPX/1/0}geoidheight";
+const N19 = "{http://www.topografix.com/GPX/1/0}sym";
+const N20 = "{http://www.topografix.com/GPX/1/0}type";
+const N21 = "{http://www.topografix.com/GPX/1/0}fix";
+const N22 = "{http://www.topografix.com/GPX/1/0}sat";
+const N23 = "{http://www.topografix.com/GPX/1/0}hdop";
+const N24 = "{http://www.topografix.com/GPX/1/0}vdop";
+const N25 = "{http://www.topografix.com/GPX/1/0}pdop";
+const N26 = "{http://www.topografix.com/GPX/1/0}ageofdgpsdata";
+const N27 = "{http://www.topografix.com/GPX/1/0}dgpsid";
+const N28 = "{http://www.topografix.com/GPX/1/0}trkseg";
+const N29 = "{http://www.topografix.com/GPX/1/0}trkpt";
+const N30 = "{http://www.topografix.com/GPX/1/0}course";
+const N31 = "{http://www.topografix.com/GPX/1/0}speed";
+const N32 = "{http://www.topografix.com/GPX/1/0}gpx";
+
 function readBoundsType(
   element: XmlElement,
   path: string,
@@ -933,7 +1005,7 @@ function readBoundsType(
   options: XmlReadOptions,
 ): $gpx10.BoundsType {
   if (options.onReport !== undefined) {
-    reportUnread(element, path, scope, [], ["minlat","minlon","maxlat","maxlon"], false, options);
+    reportUnread(element, childElements(element, scope, options), path, scope, [], ["minlat", "minlon", "maxlat", "maxlon"], false, options);
   }
   const v0 = required(attribute(element, "minlat", path, orAbsent(scalarNumber), options, true), path + "/@minlat");
   const v1 = required(attribute(element, "minlon", path, orAbsent(scalarNumber), options, true), path + "/@minlon");
@@ -963,42 +1035,43 @@ function readGpx(
   scope: Scope,
   options: XmlReadOptions,
 ): $gpx10.Gpx {
+  const children = childElements(element, scope, options);
   if (options.onReport !== undefined) {
-    reportUnread(element, path, scope, "any", ["version","creator"], true, options);
+    reportUnread(element, children, path, scope, "any", ["version", "creator"], true, options);
   }
   const v1 = required(attribute(element, "version", path, scalarString, options, true), path + "/@version");
   const v2 = required(attribute(element, "creator", path, scalarString, options, true), path + "/@creator");
-  const v3 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}name", scalarElement(scalarString), options);
-  const v4 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}desc", scalarElement(scalarString), options);
-  const v5 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}author", scalarElement(scalarString), options);
-  const v6 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}email", scalarElement(scalarString), options);
-  const v7 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}url", scalarElement(scalarString), options);
-  const v8 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}urlname", scalarElement(scalarString), options);
-  const v9 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}time", scalarElement(scalarString), options);
-  const v10 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}keywords", scalarElement(scalarString), options);
-  const v11 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}bounds", readBoundsType, options);
-  const v12 = many(element, path, scope, "{http://www.topografix.com/GPX/1/0}wpt", readGpxWpt, options);
-  const v13 = many(element, path, scope, "{http://www.topografix.com/GPX/1/0}rte", readGpxRte, options);
-  const v14 = many(element, path, scope, "{http://www.topografix.com/GPX/1/0}trk", readGpxTrk, options);
-  const v15 = rawChildren(element, scope, ["{http://www.topografix.com/GPX/1/0}name","{http://www.topografix.com/GPX/1/0}desc","{http://www.topografix.com/GPX/1/0}author","{http://www.topografix.com/GPX/1/0}email","{http://www.topografix.com/GPX/1/0}url","{http://www.topografix.com/GPX/1/0}urlname","{http://www.topografix.com/GPX/1/0}time","{http://www.topografix.com/GPX/1/0}keywords","{http://www.topografix.com/GPX/1/0}bounds","{http://www.topografix.com/GPX/1/0}wpt","{http://www.topografix.com/GPX/1/0}rte","{http://www.topografix.com/GPX/1/0}trk"], true, options);
-  return {
+  const v3 = one(children, path, N0, scalarElement(scalarString), options);
+  const v4 = one(children, path, N1, scalarElement(scalarString), options);
+  const v5 = one(children, path, N2, scalarElement(scalarString), options);
+  const v6 = one(children, path, N3, scalarElement(scalarString), options);
+  const v7 = one(children, path, N4, scalarElement(scalarString), options);
+  const v8 = one(children, path, N5, scalarElement(scalarString), options);
+  const v9 = one(children, path, N6, scalarElement(scalarString), options);
+  const v10 = one(children, path, N7, scalarElement(scalarString), options);
+  const v11 = one(children, path, N8, readBoundsType, options);
+  const v12 = many(children, path, N9, readGpxWpt, options);
+  const v13 = many(children, path, N10, readGpxRte, options);
+  const v14 = many(children, path, N11, readGpxTrk, options);
+  const v15 = rawChildren(element, children, scope, [N0, N1, N2, N3, N4, N5, N6, N7, N8, N9, N10, N11], true);
+  return defined({
     kind: "gpx",
     version: v1,
     creator: v2,
-    ...(v3 === undefined ? {} : { name: v3 }),
-    ...(v4 === undefined ? {} : { desc: v4 }),
-    ...(v5 === undefined ? {} : { author: v5 }),
-    ...(v6 === undefined ? {} : { email: v6 }),
-    ...(v7 === undefined ? {} : { url: v7 }),
-    ...(v8 === undefined ? {} : { urlname: v8 }),
-    ...(v9 === undefined ? {} : { time: v9 }),
-    ...(v10 === undefined ? {} : { keywords: v10 }),
-    ...(v11 === undefined ? {} : { bounds: v11 }),
-    ...(v12.length === 0 ? {} : { wpt: v12 }),
-    ...(v13.length === 0 ? {} : { rte: v13 }),
-    ...(v14.length === 0 ? {} : { trk: v14 }),
-    ...(v15.length === 0 ? {} : { content: v15 }),
-  };
+    name: v3,
+    desc: v4,
+    author: v5,
+    email: v6,
+    url: v7,
+    urlname: v8,
+    time: v9,
+    keywords: v10,
+    bounds: v11,
+    wpt: filled(v12),
+    rte: filled(v13),
+    trk: filled(v14),
+    content: filled(v15),
+  });
 }
 
 function writeGpx(value: $gpx10.Gpx, name: string): XmlElement {
@@ -1060,29 +1133,30 @@ function readGpxRte(
   scope: Scope,
   options: XmlReadOptions,
 ): $gpx10.GpxRte {
+  const children = childElements(element, scope, options);
   if (options.onReport !== undefined) {
-    reportUnread(element, path, scope, "any", [], true, options);
+    reportUnread(element, children, path, scope, "any", [], true, options);
   }
-  const v0 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}name", scalarElement(scalarString), options);
-  const v1 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}cmt", scalarElement(scalarString), options);
-  const v2 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}desc", scalarElement(scalarString), options);
-  const v3 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}src", scalarElement(scalarString), options);
-  const v4 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}url", scalarElement(scalarString), options);
-  const v5 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}urlname", scalarElement(scalarString), options);
-  const v6 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}number", scalarElement(orAbsent(exactly(scalarNumber))), options);
-  const v7 = rawChildren(element, scope, ["{http://www.topografix.com/GPX/1/0}name","{http://www.topografix.com/GPX/1/0}cmt","{http://www.topografix.com/GPX/1/0}desc","{http://www.topografix.com/GPX/1/0}src","{http://www.topografix.com/GPX/1/0}url","{http://www.topografix.com/GPX/1/0}urlname","{http://www.topografix.com/GPX/1/0}number","{http://www.topografix.com/GPX/1/0}rtept"], true, options);
-  const v8 = many(element, path, scope, "{http://www.topografix.com/GPX/1/0}rtept", readGpxRteRtept, options);
-  return {
-    ...(v0 === undefined ? {} : { name: v0 }),
-    ...(v1 === undefined ? {} : { cmt: v1 }),
-    ...(v2 === undefined ? {} : { desc: v2 }),
-    ...(v3 === undefined ? {} : { src: v3 }),
-    ...(v4 === undefined ? {} : { url: v4 }),
-    ...(v5 === undefined ? {} : { urlname: v5 }),
-    ...(v6 === undefined ? {} : { number: v6 }),
-    ...(v7.length === 0 ? {} : { content: v7 }),
-    ...(v8.length === 0 ? {} : { rtept: v8 }),
-  };
+  const v0 = one(children, path, N0, scalarElement(scalarString), options);
+  const v1 = one(children, path, N12, scalarElement(scalarString), options);
+  const v2 = one(children, path, N1, scalarElement(scalarString), options);
+  const v3 = one(children, path, N13, scalarElement(scalarString), options);
+  const v4 = one(children, path, N4, scalarElement(scalarString), options);
+  const v5 = one(children, path, N5, scalarElement(scalarString), options);
+  const v6 = one(children, path, N14, scalarElement(orAbsent(exactly(scalarNumber))), options);
+  const v7 = rawChildren(element, children, scope, [N0, N12, N1, N13, N4, N5, N14, N15], true);
+  const v8 = many(children, path, N15, readGpxRteRtept, options);
+  return defined({
+    name: v0,
+    cmt: v1,
+    desc: v2,
+    src: v3,
+    url: v4,
+    urlname: v5,
+    number: v6,
+    content: filled(v7),
+    rtept: filled(v8),
+  });
 }
 
 function writeGpxRte(value: $gpx10.GpxRte, name: string): XmlElement {
@@ -1126,55 +1200,56 @@ function readGpxRteRtept(
   scope: Scope,
   options: XmlReadOptions,
 ): $gpx10.GpxRteRtept {
+  const children = childElements(element, scope, options);
   if (options.onReport !== undefined) {
-    reportUnread(element, path, scope, "any", ["lat","lon"], true, options);
+    reportUnread(element, children, path, scope, "any", ["lat", "lon"], true, options);
   }
   const v0 = required(attribute(element, "lat", path, orAbsent(scalarNumber), options, true), path + "/@lat");
   const v1 = required(attribute(element, "lon", path, orAbsent(scalarNumber), options, true), path + "/@lon");
-  const v2 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}ele", scalarElement(orAbsent(scalarNumber)), options);
-  const v3 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}time", scalarElement(scalarString), options);
-  const v4 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}magvar", scalarElement(orAbsent(scalarNumber)), options);
-  const v5 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}geoidheight", scalarElement(orAbsent(scalarNumber)), options);
-  const v6 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}name", scalarElement(scalarString), options);
-  const v7 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}cmt", scalarElement(scalarString), options);
-  const v8 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}desc", scalarElement(scalarString), options);
-  const v9 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}src", scalarElement(scalarString), options);
-  const v10 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}url", scalarElement(scalarString), options);
-  const v11 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}urlname", scalarElement(scalarString), options);
-  const v12 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}sym", scalarElement(scalarString), options);
-  const v13 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}type", scalarElement(scalarString), options);
-  const v14 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}fix", scalarElement(orAbsent(scalarEnum(["none","2d","3d","dgps","pps"]))), options);
-  const v15 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}sat", scalarElement(orAbsent(exactly(scalarNumber))), options);
-  const v16 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}hdop", scalarElement(orAbsent(scalarNumber)), options);
-  const v17 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}vdop", scalarElement(orAbsent(scalarNumber)), options);
-  const v18 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}pdop", scalarElement(orAbsent(scalarNumber)), options);
-  const v19 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}ageofdgpsdata", scalarElement(orAbsent(scalarNumber)), options);
-  const v20 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}dgpsid", scalarElement(orAbsent(exactly(scalarNumber))), options);
-  const v21 = rawChildren(element, scope, ["{http://www.topografix.com/GPX/1/0}ele","{http://www.topografix.com/GPX/1/0}time","{http://www.topografix.com/GPX/1/0}magvar","{http://www.topografix.com/GPX/1/0}geoidheight","{http://www.topografix.com/GPX/1/0}name","{http://www.topografix.com/GPX/1/0}cmt","{http://www.topografix.com/GPX/1/0}desc","{http://www.topografix.com/GPX/1/0}src","{http://www.topografix.com/GPX/1/0}url","{http://www.topografix.com/GPX/1/0}urlname","{http://www.topografix.com/GPX/1/0}sym","{http://www.topografix.com/GPX/1/0}type","{http://www.topografix.com/GPX/1/0}fix","{http://www.topografix.com/GPX/1/0}sat","{http://www.topografix.com/GPX/1/0}hdop","{http://www.topografix.com/GPX/1/0}vdop","{http://www.topografix.com/GPX/1/0}pdop","{http://www.topografix.com/GPX/1/0}ageofdgpsdata","{http://www.topografix.com/GPX/1/0}dgpsid"], true, options);
-  return {
+  const v2 = one(children, path, N16, scalarElement(orAbsent(scalarNumber)), options);
+  const v3 = one(children, path, N6, scalarElement(scalarString), options);
+  const v4 = one(children, path, N17, scalarElement(orAbsent(scalarNumber)), options);
+  const v5 = one(children, path, N18, scalarElement(orAbsent(scalarNumber)), options);
+  const v6 = one(children, path, N0, scalarElement(scalarString), options);
+  const v7 = one(children, path, N12, scalarElement(scalarString), options);
+  const v8 = one(children, path, N1, scalarElement(scalarString), options);
+  const v9 = one(children, path, N13, scalarElement(scalarString), options);
+  const v10 = one(children, path, N4, scalarElement(scalarString), options);
+  const v11 = one(children, path, N5, scalarElement(scalarString), options);
+  const v12 = one(children, path, N19, scalarElement(scalarString), options);
+  const v13 = one(children, path, N20, scalarElement(scalarString), options);
+  const v14 = one(children, path, N21, scalarElement(orAbsent(scalarEnum(["none","2d","3d","dgps","pps"]))), options);
+  const v15 = one(children, path, N22, scalarElement(orAbsent(exactly(scalarNumber))), options);
+  const v16 = one(children, path, N23, scalarElement(orAbsent(scalarNumber)), options);
+  const v17 = one(children, path, N24, scalarElement(orAbsent(scalarNumber)), options);
+  const v18 = one(children, path, N25, scalarElement(orAbsent(scalarNumber)), options);
+  const v19 = one(children, path, N26, scalarElement(orAbsent(scalarNumber)), options);
+  const v20 = one(children, path, N27, scalarElement(orAbsent(exactly(scalarNumber))), options);
+  const v21 = rawChildren(element, children, scope, [N16, N6, N17, N18, N0, N12, N1, N13, N4, N5, N19, N20, N21, N22, N23, N24, N25, N26, N27], true);
+  return defined({
     lat: v0,
     lon: v1,
-    ...(v2 === undefined ? {} : { ele: v2 }),
-    ...(v3 === undefined ? {} : { time: v3 }),
-    ...(v4 === undefined ? {} : { magvar: v4 }),
-    ...(v5 === undefined ? {} : { geoidheight: v5 }),
-    ...(v6 === undefined ? {} : { name: v6 }),
-    ...(v7 === undefined ? {} : { cmt: v7 }),
-    ...(v8 === undefined ? {} : { desc: v8 }),
-    ...(v9 === undefined ? {} : { src: v9 }),
-    ...(v10 === undefined ? {} : { url: v10 }),
-    ...(v11 === undefined ? {} : { urlname: v11 }),
-    ...(v12 === undefined ? {} : { sym: v12 }),
-    ...(v13 === undefined ? {} : { type: v13 }),
-    ...(v14 === undefined ? {} : { fix: v14 }),
-    ...(v15 === undefined ? {} : { sat: v15 }),
-    ...(v16 === undefined ? {} : { hdop: v16 }),
-    ...(v17 === undefined ? {} : { vdop: v17 }),
-    ...(v18 === undefined ? {} : { pdop: v18 }),
-    ...(v19 === undefined ? {} : { ageofdgpsdata: v19 }),
-    ...(v20 === undefined ? {} : { dgpsid: v20 }),
-    ...(v21.length === 0 ? {} : { content: v21 }),
-  };
+    ele: v2,
+    time: v3,
+    magvar: v4,
+    geoidheight: v5,
+    name: v6,
+    cmt: v7,
+    desc: v8,
+    src: v9,
+    url: v10,
+    urlname: v11,
+    sym: v12,
+    type: v13,
+    fix: v14,
+    sat: v15,
+    hdop: v16,
+    vdop: v17,
+    pdop: v18,
+    ageofdgpsdata: v19,
+    dgpsid: v20,
+    content: filled(v21),
+  });
 }
 
 function writeGpxRteRtept(value: $gpx10.GpxRteRtept, name: string): XmlElement {
@@ -1251,29 +1326,30 @@ function readGpxTrk(
   scope: Scope,
   options: XmlReadOptions,
 ): $gpx10.GpxTrk {
+  const children = childElements(element, scope, options);
   if (options.onReport !== undefined) {
-    reportUnread(element, path, scope, "any", [], true, options);
+    reportUnread(element, children, path, scope, "any", [], true, options);
   }
-  const v0 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}name", scalarElement(scalarString), options);
-  const v1 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}cmt", scalarElement(scalarString), options);
-  const v2 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}desc", scalarElement(scalarString), options);
-  const v3 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}src", scalarElement(scalarString), options);
-  const v4 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}url", scalarElement(scalarString), options);
-  const v5 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}urlname", scalarElement(scalarString), options);
-  const v6 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}number", scalarElement(orAbsent(exactly(scalarNumber))), options);
-  const v7 = rawChildren(element, scope, ["{http://www.topografix.com/GPX/1/0}name","{http://www.topografix.com/GPX/1/0}cmt","{http://www.topografix.com/GPX/1/0}desc","{http://www.topografix.com/GPX/1/0}src","{http://www.topografix.com/GPX/1/0}url","{http://www.topografix.com/GPX/1/0}urlname","{http://www.topografix.com/GPX/1/0}number","{http://www.topografix.com/GPX/1/0}trkseg"], true, options);
-  const v8 = many(element, path, scope, "{http://www.topografix.com/GPX/1/0}trkseg", readGpxTrkTrkseg, options);
-  return {
-    ...(v0 === undefined ? {} : { name: v0 }),
-    ...(v1 === undefined ? {} : { cmt: v1 }),
-    ...(v2 === undefined ? {} : { desc: v2 }),
-    ...(v3 === undefined ? {} : { src: v3 }),
-    ...(v4 === undefined ? {} : { url: v4 }),
-    ...(v5 === undefined ? {} : { urlname: v5 }),
-    ...(v6 === undefined ? {} : { number: v6 }),
-    ...(v7.length === 0 ? {} : { content: v7 }),
-    ...(v8.length === 0 ? {} : { trkseg: v8 }),
-  };
+  const v0 = one(children, path, N0, scalarElement(scalarString), options);
+  const v1 = one(children, path, N12, scalarElement(scalarString), options);
+  const v2 = one(children, path, N1, scalarElement(scalarString), options);
+  const v3 = one(children, path, N13, scalarElement(scalarString), options);
+  const v4 = one(children, path, N4, scalarElement(scalarString), options);
+  const v5 = one(children, path, N5, scalarElement(scalarString), options);
+  const v6 = one(children, path, N14, scalarElement(orAbsent(exactly(scalarNumber))), options);
+  const v7 = rawChildren(element, children, scope, [N0, N12, N1, N13, N4, N5, N14, N28], true);
+  const v8 = many(children, path, N28, readGpxTrkTrkseg, options);
+  return defined({
+    name: v0,
+    cmt: v1,
+    desc: v2,
+    src: v3,
+    url: v4,
+    urlname: v5,
+    number: v6,
+    content: filled(v7),
+    trkseg: filled(v8),
+  });
 }
 
 function writeGpxTrk(value: $gpx10.GpxTrk, name: string): XmlElement {
@@ -1317,13 +1393,14 @@ function readGpxTrkTrkseg(
   scope: Scope,
   options: XmlReadOptions,
 ): $gpx10.GpxTrkTrkseg {
+  const children = childElements(element, scope, options);
   if (options.onReport !== undefined) {
-    reportUnread(element, path, scope, ["{http://www.topografix.com/GPX/1/0}trkpt"], [], false, options);
+    reportUnread(element, children, path, scope, [N29], [], false, options);
   }
-  const v0 = many(element, path, scope, "{http://www.topografix.com/GPX/1/0}trkpt", readGpxTrkTrksegTrkpt, options);
-  return {
-    ...(v0.length === 0 ? {} : { trkpt: v0 }),
-  };
+  const v0 = many(children, path, N29, readGpxTrkTrksegTrkpt, options);
+  return defined({
+    trkpt: filled(v0),
+  });
 }
 
 function writeGpxTrkTrkseg(value: $gpx10.GpxTrkTrkseg, name: string): XmlElement {
@@ -1343,59 +1420,60 @@ function readGpxTrkTrksegTrkpt(
   scope: Scope,
   options: XmlReadOptions,
 ): $gpx10.GpxTrkTrksegTrkpt {
+  const children = childElements(element, scope, options);
   if (options.onReport !== undefined) {
-    reportUnread(element, path, scope, "any", ["lat","lon"], true, options);
+    reportUnread(element, children, path, scope, "any", ["lat", "lon"], true, options);
   }
   const v0 = required(attribute(element, "lat", path, orAbsent(scalarNumber), options, true), path + "/@lat");
   const v1 = required(attribute(element, "lon", path, orAbsent(scalarNumber), options, true), path + "/@lon");
-  const v2 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}ele", scalarElement(orAbsent(scalarNumber)), options);
-  const v3 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}time", scalarElement(scalarString), options);
-  const v4 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}course", scalarElement(orAbsent(scalarNumber)), options);
-  const v5 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}speed", scalarElement(orAbsent(scalarNumber)), options);
-  const v6 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}magvar", scalarElement(orAbsent(scalarNumber)), options);
-  const v7 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}geoidheight", scalarElement(orAbsent(scalarNumber)), options);
-  const v8 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}name", scalarElement(scalarString), options);
-  const v9 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}cmt", scalarElement(scalarString), options);
-  const v10 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}desc", scalarElement(scalarString), options);
-  const v11 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}src", scalarElement(scalarString), options);
-  const v12 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}url", scalarElement(scalarString), options);
-  const v13 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}urlname", scalarElement(scalarString), options);
-  const v14 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}sym", scalarElement(scalarString), options);
-  const v15 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}type", scalarElement(scalarString), options);
-  const v16 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}fix", scalarElement(orAbsent(scalarEnum(["none","2d","3d","dgps","pps"]))), options);
-  const v17 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}sat", scalarElement(orAbsent(exactly(scalarNumber))), options);
-  const v18 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}hdop", scalarElement(orAbsent(scalarNumber)), options);
-  const v19 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}vdop", scalarElement(orAbsent(scalarNumber)), options);
-  const v20 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}pdop", scalarElement(orAbsent(scalarNumber)), options);
-  const v21 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}ageofdgpsdata", scalarElement(orAbsent(scalarNumber)), options);
-  const v22 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}dgpsid", scalarElement(orAbsent(exactly(scalarNumber))), options);
-  const v23 = rawChildren(element, scope, ["{http://www.topografix.com/GPX/1/0}ele","{http://www.topografix.com/GPX/1/0}time","{http://www.topografix.com/GPX/1/0}course","{http://www.topografix.com/GPX/1/0}speed","{http://www.topografix.com/GPX/1/0}magvar","{http://www.topografix.com/GPX/1/0}geoidheight","{http://www.topografix.com/GPX/1/0}name","{http://www.topografix.com/GPX/1/0}cmt","{http://www.topografix.com/GPX/1/0}desc","{http://www.topografix.com/GPX/1/0}src","{http://www.topografix.com/GPX/1/0}url","{http://www.topografix.com/GPX/1/0}urlname","{http://www.topografix.com/GPX/1/0}sym","{http://www.topografix.com/GPX/1/0}type","{http://www.topografix.com/GPX/1/0}fix","{http://www.topografix.com/GPX/1/0}sat","{http://www.topografix.com/GPX/1/0}hdop","{http://www.topografix.com/GPX/1/0}vdop","{http://www.topografix.com/GPX/1/0}pdop","{http://www.topografix.com/GPX/1/0}ageofdgpsdata","{http://www.topografix.com/GPX/1/0}dgpsid"], true, options);
-  return {
+  const v2 = one(children, path, N16, scalarElement(orAbsent(scalarNumber)), options);
+  const v3 = one(children, path, N6, scalarElement(scalarString), options);
+  const v4 = one(children, path, N30, scalarElement(orAbsent(scalarNumber)), options);
+  const v5 = one(children, path, N31, scalarElement(orAbsent(scalarNumber)), options);
+  const v6 = one(children, path, N17, scalarElement(orAbsent(scalarNumber)), options);
+  const v7 = one(children, path, N18, scalarElement(orAbsent(scalarNumber)), options);
+  const v8 = one(children, path, N0, scalarElement(scalarString), options);
+  const v9 = one(children, path, N12, scalarElement(scalarString), options);
+  const v10 = one(children, path, N1, scalarElement(scalarString), options);
+  const v11 = one(children, path, N13, scalarElement(scalarString), options);
+  const v12 = one(children, path, N4, scalarElement(scalarString), options);
+  const v13 = one(children, path, N5, scalarElement(scalarString), options);
+  const v14 = one(children, path, N19, scalarElement(scalarString), options);
+  const v15 = one(children, path, N20, scalarElement(scalarString), options);
+  const v16 = one(children, path, N21, scalarElement(orAbsent(scalarEnum(["none","2d","3d","dgps","pps"]))), options);
+  const v17 = one(children, path, N22, scalarElement(orAbsent(exactly(scalarNumber))), options);
+  const v18 = one(children, path, N23, scalarElement(orAbsent(scalarNumber)), options);
+  const v19 = one(children, path, N24, scalarElement(orAbsent(scalarNumber)), options);
+  const v20 = one(children, path, N25, scalarElement(orAbsent(scalarNumber)), options);
+  const v21 = one(children, path, N26, scalarElement(orAbsent(scalarNumber)), options);
+  const v22 = one(children, path, N27, scalarElement(orAbsent(exactly(scalarNumber))), options);
+  const v23 = rawChildren(element, children, scope, [N16, N6, N30, N31, N17, N18, N0, N12, N1, N13, N4, N5, N19, N20, N21, N22, N23, N24, N25, N26, N27], true);
+  return defined({
     lat: v0,
     lon: v1,
-    ...(v2 === undefined ? {} : { ele: v2 }),
-    ...(v3 === undefined ? {} : { time: v3 }),
-    ...(v4 === undefined ? {} : { course: v4 }),
-    ...(v5 === undefined ? {} : { speed: v5 }),
-    ...(v6 === undefined ? {} : { magvar: v6 }),
-    ...(v7 === undefined ? {} : { geoidheight: v7 }),
-    ...(v8 === undefined ? {} : { name: v8 }),
-    ...(v9 === undefined ? {} : { cmt: v9 }),
-    ...(v10 === undefined ? {} : { desc: v10 }),
-    ...(v11 === undefined ? {} : { src: v11 }),
-    ...(v12 === undefined ? {} : { url: v12 }),
-    ...(v13 === undefined ? {} : { urlname: v13 }),
-    ...(v14 === undefined ? {} : { sym: v14 }),
-    ...(v15 === undefined ? {} : { type: v15 }),
-    ...(v16 === undefined ? {} : { fix: v16 }),
-    ...(v17 === undefined ? {} : { sat: v17 }),
-    ...(v18 === undefined ? {} : { hdop: v18 }),
-    ...(v19 === undefined ? {} : { vdop: v19 }),
-    ...(v20 === undefined ? {} : { pdop: v20 }),
-    ...(v21 === undefined ? {} : { ageofdgpsdata: v21 }),
-    ...(v22 === undefined ? {} : { dgpsid: v22 }),
-    ...(v23.length === 0 ? {} : { content: v23 }),
-  };
+    ele: v2,
+    time: v3,
+    course: v4,
+    speed: v5,
+    magvar: v6,
+    geoidheight: v7,
+    name: v8,
+    cmt: v9,
+    desc: v10,
+    src: v11,
+    url: v12,
+    urlname: v13,
+    sym: v14,
+    type: v15,
+    fix: v16,
+    sat: v17,
+    hdop: v18,
+    vdop: v19,
+    pdop: v20,
+    ageofdgpsdata: v21,
+    dgpsid: v22,
+    content: filled(v23),
+  });
 }
 
 function writeGpxTrkTrksegTrkpt(value: $gpx10.GpxTrkTrksegTrkpt, name: string): XmlElement {
@@ -1478,55 +1556,56 @@ function readGpxWpt(
   scope: Scope,
   options: XmlReadOptions,
 ): $gpx10.GpxWpt {
+  const children = childElements(element, scope, options);
   if (options.onReport !== undefined) {
-    reportUnread(element, path, scope, "any", ["lat","lon"], true, options);
+    reportUnread(element, children, path, scope, "any", ["lat", "lon"], true, options);
   }
   const v0 = required(attribute(element, "lat", path, orAbsent(scalarNumber), options, true), path + "/@lat");
   const v1 = required(attribute(element, "lon", path, orAbsent(scalarNumber), options, true), path + "/@lon");
-  const v2 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}ele", scalarElement(orAbsent(scalarNumber)), options);
-  const v3 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}time", scalarElement(scalarString), options);
-  const v4 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}magvar", scalarElement(orAbsent(scalarNumber)), options);
-  const v5 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}geoidheight", scalarElement(orAbsent(scalarNumber)), options);
-  const v6 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}name", scalarElement(scalarString), options);
-  const v7 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}cmt", scalarElement(scalarString), options);
-  const v8 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}desc", scalarElement(scalarString), options);
-  const v9 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}src", scalarElement(scalarString), options);
-  const v10 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}url", scalarElement(scalarString), options);
-  const v11 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}urlname", scalarElement(scalarString), options);
-  const v12 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}sym", scalarElement(scalarString), options);
-  const v13 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}type", scalarElement(scalarString), options);
-  const v14 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}fix", scalarElement(orAbsent(scalarEnum(["none","2d","3d","dgps","pps"]))), options);
-  const v15 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}sat", scalarElement(orAbsent(exactly(scalarNumber))), options);
-  const v16 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}hdop", scalarElement(orAbsent(scalarNumber)), options);
-  const v17 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}vdop", scalarElement(orAbsent(scalarNumber)), options);
-  const v18 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}pdop", scalarElement(orAbsent(scalarNumber)), options);
-  const v19 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}ageofdgpsdata", scalarElement(orAbsent(scalarNumber)), options);
-  const v20 = one(element, path, scope, "{http://www.topografix.com/GPX/1/0}dgpsid", scalarElement(orAbsent(exactly(scalarNumber))), options);
-  const v21 = rawChildren(element, scope, ["{http://www.topografix.com/GPX/1/0}ele","{http://www.topografix.com/GPX/1/0}time","{http://www.topografix.com/GPX/1/0}magvar","{http://www.topografix.com/GPX/1/0}geoidheight","{http://www.topografix.com/GPX/1/0}name","{http://www.topografix.com/GPX/1/0}cmt","{http://www.topografix.com/GPX/1/0}desc","{http://www.topografix.com/GPX/1/0}src","{http://www.topografix.com/GPX/1/0}url","{http://www.topografix.com/GPX/1/0}urlname","{http://www.topografix.com/GPX/1/0}sym","{http://www.topografix.com/GPX/1/0}type","{http://www.topografix.com/GPX/1/0}fix","{http://www.topografix.com/GPX/1/0}sat","{http://www.topografix.com/GPX/1/0}hdop","{http://www.topografix.com/GPX/1/0}vdop","{http://www.topografix.com/GPX/1/0}pdop","{http://www.topografix.com/GPX/1/0}ageofdgpsdata","{http://www.topografix.com/GPX/1/0}dgpsid"], true, options);
-  return {
+  const v2 = one(children, path, N16, scalarElement(orAbsent(scalarNumber)), options);
+  const v3 = one(children, path, N6, scalarElement(scalarString), options);
+  const v4 = one(children, path, N17, scalarElement(orAbsent(scalarNumber)), options);
+  const v5 = one(children, path, N18, scalarElement(orAbsent(scalarNumber)), options);
+  const v6 = one(children, path, N0, scalarElement(scalarString), options);
+  const v7 = one(children, path, N12, scalarElement(scalarString), options);
+  const v8 = one(children, path, N1, scalarElement(scalarString), options);
+  const v9 = one(children, path, N13, scalarElement(scalarString), options);
+  const v10 = one(children, path, N4, scalarElement(scalarString), options);
+  const v11 = one(children, path, N5, scalarElement(scalarString), options);
+  const v12 = one(children, path, N19, scalarElement(scalarString), options);
+  const v13 = one(children, path, N20, scalarElement(scalarString), options);
+  const v14 = one(children, path, N21, scalarElement(orAbsent(scalarEnum(["none","2d","3d","dgps","pps"]))), options);
+  const v15 = one(children, path, N22, scalarElement(orAbsent(exactly(scalarNumber))), options);
+  const v16 = one(children, path, N23, scalarElement(orAbsent(scalarNumber)), options);
+  const v17 = one(children, path, N24, scalarElement(orAbsent(scalarNumber)), options);
+  const v18 = one(children, path, N25, scalarElement(orAbsent(scalarNumber)), options);
+  const v19 = one(children, path, N26, scalarElement(orAbsent(scalarNumber)), options);
+  const v20 = one(children, path, N27, scalarElement(orAbsent(exactly(scalarNumber))), options);
+  const v21 = rawChildren(element, children, scope, [N16, N6, N17, N18, N0, N12, N1, N13, N4, N5, N19, N20, N21, N22, N23, N24, N25, N26, N27], true);
+  return defined({
     lat: v0,
     lon: v1,
-    ...(v2 === undefined ? {} : { ele: v2 }),
-    ...(v3 === undefined ? {} : { time: v3 }),
-    ...(v4 === undefined ? {} : { magvar: v4 }),
-    ...(v5 === undefined ? {} : { geoidheight: v5 }),
-    ...(v6 === undefined ? {} : { name: v6 }),
-    ...(v7 === undefined ? {} : { cmt: v7 }),
-    ...(v8 === undefined ? {} : { desc: v8 }),
-    ...(v9 === undefined ? {} : { src: v9 }),
-    ...(v10 === undefined ? {} : { url: v10 }),
-    ...(v11 === undefined ? {} : { urlname: v11 }),
-    ...(v12 === undefined ? {} : { sym: v12 }),
-    ...(v13 === undefined ? {} : { type: v13 }),
-    ...(v14 === undefined ? {} : { fix: v14 }),
-    ...(v15 === undefined ? {} : { sat: v15 }),
-    ...(v16 === undefined ? {} : { hdop: v16 }),
-    ...(v17 === undefined ? {} : { vdop: v17 }),
-    ...(v18 === undefined ? {} : { pdop: v18 }),
-    ...(v19 === undefined ? {} : { ageofdgpsdata: v19 }),
-    ...(v20 === undefined ? {} : { dgpsid: v20 }),
-    ...(v21.length === 0 ? {} : { content: v21 }),
-  };
+    ele: v2,
+    time: v3,
+    magvar: v4,
+    geoidheight: v5,
+    name: v6,
+    cmt: v7,
+    desc: v8,
+    src: v9,
+    url: v10,
+    urlname: v11,
+    sym: v12,
+    type: v13,
+    fix: v14,
+    sat: v15,
+    hdop: v16,
+    vdop: v17,
+    pdop: v18,
+    ageofdgpsdata: v19,
+    dgpsid: v20,
+    content: filled(v21),
+  });
 }
 
 function writeGpxWpt(value: $gpx10.GpxWpt, name: string): XmlElement {
@@ -1603,7 +1682,7 @@ export function parseGpx(
   adapter: XmlAdapter,
   options: XmlReadOptions = {},
 ): $gpx10.Gpx {
-  return rootOf(xml, adapter, "{http://www.topografix.com/GPX/1/0}gpx", readGpx, options);
+  return rootOf(xml, adapter, N32, readGpx, options);
 }
 
 /** Builds a `<gpx:gpx>` document. */

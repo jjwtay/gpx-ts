@@ -16,6 +16,7 @@ type Read<T> = (
 interface Child {
   readonly element: XmlElement;
   readonly scope: Scope;
+  readonly tag: string;
   readonly name: string;
 }
 
@@ -93,6 +94,26 @@ function orAbsent<T>(read: Scalar<T>): Scalar<T | undefined> {
       : read(text, path, options);
 }
 
+type Defined<T> = {
+  [K in keyof T as undefined extends T[K] ? never : K]: T[K];
+} & { [K in keyof T as undefined extends T[K] ? K : never]?: Exclude<T[K], undefined> };
+
+function defined<const T extends object>(members: T): Defined<T>;
+function defined(members: Readonly<Record<string, unknown>>): object {
+  const result: Record<string, unknown> = {};
+  for (const name in members) {
+    const value = members[name];
+    if (value !== undefined && Object.prototype.hasOwnProperty.call(members, name)) {
+      result[name] = value;
+    }
+  }
+  return result;
+}
+
+function filled<T extends { readonly length: number }>(values: T): T | undefined {
+  return values.length === 0 ? undefined : values;
+}
+
 function scopeOf(element: XmlElement, parent: Scope): Scope {
   let scope = parent;
   for (const [name, value] of Object.entries(getAttributes(element))) {
@@ -111,6 +132,16 @@ function namespaceOf(scope: Scope, prefix: string, options: XmlReadOptions): str
   return typeof alias === "string" ? alias : uri;
 }
 
+function clarkName(tag: string, scope: Scope, options: XmlReadOptions): string {
+  const colon = tag.indexOf(":");
+  const prefix = colon === -1 ? "" : tag.slice(0, colon);
+  return "{" + namespaceOf(scope, prefix, options) + "}" + tag.slice(colon + 1);
+}
+
+function is(child: Child, name: string): boolean {
+  return child.name === name || child.tag === name;
+}
+
 function matches(
   element: XmlElement,
   scope: Scope,
@@ -118,12 +149,7 @@ function matches(
   options: XmlReadOptions,
 ): boolean {
   const tag = getTagName(element);
-  if (!name.startsWith("{")) {
-    return tag === name;
-  }
-  const colon = tag.indexOf(":");
-  const prefix = colon === -1 ? "" : tag.slice(0, colon);
-  return "{" + namespaceOf(scope, prefix, options) + "}" + tag.slice(colon + 1) === name;
+  return tag === name || clarkName(tag, scope, options) === name;
 }
 
 function localName(name: string): string {
@@ -136,20 +162,21 @@ function textOf(element: XmlElement): string {
     .join("");
 }
 
-function childElements(
-  element: XmlElement,
-  scope: Scope,
-  names: readonly string[],
-  options: XmlReadOptions,
-): Child[] {
-  return getChildren(element).flatMap((node): Child[] => {
-    if (isXmlText(node)) {
-      return [];
+function childElements(element: XmlElement, scope: Scope, options: XmlReadOptions): Child[] {
+  const children: Child[] = [];
+  for (const node of getChildren(element)) {
+    if (!isXmlText(node)) {
+      const childScope = scopeOf(node, scope);
+      const tag = getTagName(node);
+      children.push({
+        element: node,
+        scope: childScope,
+        tag,
+        name: clarkName(tag, childScope, options),
+      });
     }
-    const childScope = scopeOf(node, scope);
-    const name = names.find((candidate) => matches(node, childScope, candidate, options));
-    return name === undefined ? [] : [{ element: node, scope: childScope, name }];
-  });
+  }
+  return children;
 }
 
 function attributeName(name: string, scope: Scope, options: XmlReadOptions): string {
@@ -166,27 +193,36 @@ function scalarElement<T>(read: Scalar<T>): Read<T> {
       if (value === undefined) {
         reportEmpty(path, elementName(element, scope, options), options);
       }
-      reportUnread(element, path, scope, [], [], true, options);
+      reportUnread(element, childElements(element, scope, options), path, scope, [], [], true, options);
     }
     return value;
   };
 }
 
 function one<T>(
-  element: XmlElement,
+  children: readonly Child[],
   path: string,
-  scope: Scope,
   name: string,
   read: Read<T>,
   options: XmlReadOptions,
   needed = false,
 ): T | undefined {
-  const found = childElements(element, scope, [name], options);
+  let first: Child | undefined;
+  let count = 0;
+  for (const child of children) {
+    if (is(child, name)) {
+      first ??= child;
+      count++;
+    }
+  }
+  if (first === undefined) {
+    return undefined;
+  }
   const tooMany = (): XmlDataError =>
-    new XmlDataError(path, "expected at most one <" + localName(name) + ">, found " + found.length);
+    new XmlDataError(path, "expected at most one <" + localName(name) + ">, found " + count);
   if (options.errors === "report") {
     return firstReadable(
-      found,
+      children.filter((child) => is(child, name)).map((child) => ({ ...child, name })),
       path,
       (child, at, inner) => read(child.element, at, child.scope, inner),
       tooMany,
@@ -194,13 +230,10 @@ function one<T>(
       options,
     );
   }
-  if (found.length > 1) {
+  if (count > 1) {
     throw tooMany();
   }
-  const [first] = found;
-  return first === undefined
-    ? undefined
-    : read(first.element, path + "/" + localName(name), first.scope, options);
+  return read(first.element, path + "/" + localName(name), first.scope, options);
 }
 
 function freePrefixes(node: XmlNode, declared: ReadonlySet<string>, free: Set<string>): void {
@@ -251,18 +284,19 @@ function selfContained(element: XmlElement, scope: Scope): XmlElement {
 
 function rawChildren(
   element: XmlElement,
+  children: readonly Child[],
   scope: Scope,
   consumed: readonly string[],
   includeText: boolean,
-  options: XmlReadOptions,
 ): XmlNode[] {
+  let next = 0;
   return getChildren(element).flatMap((node): XmlNode[] => {
     if (isXmlText(node)) {
       // Beside elements that other properties read, whitespace is formatting.
       return includeText && (consumed.length === 0 || node["#text"].trim() !== "") ? [node] : [];
     }
-    const childScope = scopeOf(node, scope);
-    return consumed.some((name) => matches(node, childScope, name, options))
+    const child = children[next++];
+    return child !== undefined && consumed.some((name) => is(child, name))
       ? []
       : [selfContained(node, scope)];
   });
@@ -321,7 +355,7 @@ function reportEmpty(path: string, name: string, options: XmlReadOptions): void 
 
 function reportElements(
   reason: XmlReadReportReason,
-  found: readonly Omit<Child, "element">[],
+  found: readonly Pick<Child, "name" | "scope">[],
   path: string,
   message: string,
   options: XmlReadOptions,
@@ -378,6 +412,7 @@ function reportAttributes(
 
 function reportUnread(
   element: XmlElement,
+  children: readonly Child[],
   path: string,
   scope: Scope,
   elements: readonly string[] | "any",
@@ -394,15 +429,12 @@ function reportUnread(
   if (elements === "any") {
     return;
   }
-  const unknown = getChildren(element).flatMap((node) => {
-    if (isXmlText(node)) {
-      return [];
-    }
-    const childScope = scopeOf(node, scope);
-    return elements.some((name) => matches(node, childScope, name, options))
-      ? []
-      : [{ name: elementName(node, childScope, options), scope: childScope }];
-  });
+  const unknown = children
+    .filter((child) => !elements.some((name) => is(child, name)))
+    .map((child) => ({
+      name: elementName(child.element, child.scope, options),
+      scope: child.scope,
+    }));
   reportElements("unknownElement", unknown, path, "unknown element", options);
 }
 
@@ -847,19 +879,31 @@ function settle(element: XmlElement, outer: Outer): XmlElement {
 
 const NAMESPACES: Scope = {"gpxtpx":"http://www.garmin.com/xmlschemas/TrackPointExtension/v2"};
 
+const N0 = "{http://www.garmin.com/xmlschemas/TrackPointExtension/v2}atemp";
+const N1 = "{http://www.garmin.com/xmlschemas/TrackPointExtension/v2}wtemp";
+const N2 = "{http://www.garmin.com/xmlschemas/TrackPointExtension/v2}depth";
+const N3 = "{http://www.garmin.com/xmlschemas/TrackPointExtension/v2}hr";
+const N4 = "{http://www.garmin.com/xmlschemas/TrackPointExtension/v2}cad";
+const N5 = "{http://www.garmin.com/xmlschemas/TrackPointExtension/v2}speed";
+const N6 = "{http://www.garmin.com/xmlschemas/TrackPointExtension/v2}course";
+const N7 = "{http://www.garmin.com/xmlschemas/TrackPointExtension/v2}bearing";
+const N8 = "{http://www.garmin.com/xmlschemas/TrackPointExtension/v2}Extensions";
+const N9 = "{http://www.garmin.com/xmlschemas/TrackPointExtension/v2}TrackPointExtension";
+
 function readExtensionsT(
   element: XmlElement,
   path: string,
   scope: Scope,
   options: XmlReadOptions,
 ): $garmin_trackpoint_v2.ExtensionsT {
+  const children = childElements(element, scope, options);
   if (options.onReport !== undefined) {
-    reportUnread(element, path, scope, "any", [], true, options);
+    reportUnread(element, children, path, scope, "any", [], true, options);
   }
-  const v0 = rawChildren(element, scope, [], true, options);
-  return {
-    ...(v0.length === 0 ? {} : { content: v0 }),
-  };
+  const v0 = rawChildren(element, children, scope, [], true);
+  return defined({
+    content: filled(v0),
+  });
 }
 
 function writeExtensionsT(value: $garmin_trackpoint_v2.ExtensionsT, name: string): XmlElement {
@@ -877,30 +921,31 @@ function readTrackPointExtension(
   scope: Scope,
   options: XmlReadOptions,
 ): $garmin_trackpoint_v2.TrackPointExtension {
+  const children = childElements(element, scope, options);
   if (options.onReport !== undefined) {
-    reportUnread(element, path, scope, ["{http://www.garmin.com/xmlschemas/TrackPointExtension/v2}atemp","{http://www.garmin.com/xmlschemas/TrackPointExtension/v2}wtemp","{http://www.garmin.com/xmlschemas/TrackPointExtension/v2}depth","{http://www.garmin.com/xmlschemas/TrackPointExtension/v2}hr","{http://www.garmin.com/xmlschemas/TrackPointExtension/v2}cad","{http://www.garmin.com/xmlschemas/TrackPointExtension/v2}speed","{http://www.garmin.com/xmlschemas/TrackPointExtension/v2}course","{http://www.garmin.com/xmlschemas/TrackPointExtension/v2}bearing","{http://www.garmin.com/xmlschemas/TrackPointExtension/v2}Extensions"], [], false, options);
+    reportUnread(element, children, path, scope, [N0, N1, N2, N3, N4, N5, N6, N7, N8], [], false, options);
   }
-  const v0 = one(element, path, scope, "{http://www.garmin.com/xmlschemas/TrackPointExtension/v2}atemp", scalarElement(orAbsent(scalarNumber)), options);
-  const v1 = one(element, path, scope, "{http://www.garmin.com/xmlschemas/TrackPointExtension/v2}wtemp", scalarElement(orAbsent(scalarNumber)), options);
-  const v2 = one(element, path, scope, "{http://www.garmin.com/xmlschemas/TrackPointExtension/v2}depth", scalarElement(orAbsent(scalarNumber)), options);
-  const v3 = one(element, path, scope, "{http://www.garmin.com/xmlschemas/TrackPointExtension/v2}hr", scalarElement(orAbsent(exactly(scalarNumber))), options);
-  const v4 = one(element, path, scope, "{http://www.garmin.com/xmlschemas/TrackPointExtension/v2}cad", scalarElement(orAbsent(exactly(scalarNumber))), options);
-  const v5 = one(element, path, scope, "{http://www.garmin.com/xmlschemas/TrackPointExtension/v2}speed", scalarElement(orAbsent(scalarNumber)), options);
-  const v6 = one(element, path, scope, "{http://www.garmin.com/xmlschemas/TrackPointExtension/v2}course", scalarElement(orAbsent(scalarNumber)), options);
-  const v7 = one(element, path, scope, "{http://www.garmin.com/xmlschemas/TrackPointExtension/v2}bearing", scalarElement(orAbsent(scalarNumber)), options);
-  const v8 = one(element, path, scope, "{http://www.garmin.com/xmlschemas/TrackPointExtension/v2}Extensions", readExtensionsT, options);
-  return {
-    ...(v0 === undefined ? {} : { atemp: v0 }),
-    ...(v1 === undefined ? {} : { wtemp: v1 }),
-    ...(v2 === undefined ? {} : { depth: v2 }),
-    ...(v3 === undefined ? {} : { hr: v3 }),
-    ...(v4 === undefined ? {} : { cad: v4 }),
-    ...(v5 === undefined ? {} : { speed: v5 }),
-    ...(v6 === undefined ? {} : { course: v6 }),
-    ...(v7 === undefined ? {} : { bearing: v7 }),
-    ...(v8 === undefined ? {} : { Extensions: v8 }),
+  const v0 = one(children, path, N0, scalarElement(orAbsent(scalarNumber)), options);
+  const v1 = one(children, path, N1, scalarElement(orAbsent(scalarNumber)), options);
+  const v2 = one(children, path, N2, scalarElement(orAbsent(scalarNumber)), options);
+  const v3 = one(children, path, N3, scalarElement(orAbsent(exactly(scalarNumber))), options);
+  const v4 = one(children, path, N4, scalarElement(orAbsent(exactly(scalarNumber))), options);
+  const v5 = one(children, path, N5, scalarElement(orAbsent(scalarNumber)), options);
+  const v6 = one(children, path, N6, scalarElement(orAbsent(scalarNumber)), options);
+  const v7 = one(children, path, N7, scalarElement(orAbsent(scalarNumber)), options);
+  const v8 = one(children, path, N8, readExtensionsT, options);
+  return defined({
+    atemp: v0,
+    wtemp: v1,
+    depth: v2,
+    hr: v3,
+    cad: v4,
+    speed: v5,
+    course: v6,
+    bearing: v7,
+    Extensions: v8,
     kind: "TrackPointExtension",
-  };
+  });
 }
 
 function writeTrackPointExtension(value: $garmin_trackpoint_v2.TrackPointExtension, name: string): XmlElement {
@@ -942,7 +987,7 @@ export function parseTrackPointExtension(
   adapter: XmlAdapter,
   options: XmlReadOptions = {},
 ): $garmin_trackpoint_v2.TrackPointExtension {
-  return rootOf(xml, adapter, "{http://www.garmin.com/xmlschemas/TrackPointExtension/v2}TrackPointExtension", readTrackPointExtension, options);
+  return rootOf(xml, adapter, N9, readTrackPointExtension, options);
 }
 
 /** Builds a `<gpxtpx:TrackPointExtension>` document. */

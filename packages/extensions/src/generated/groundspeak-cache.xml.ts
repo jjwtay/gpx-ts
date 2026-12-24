@@ -16,6 +16,7 @@ type Read<T> = (
 interface Child {
   readonly element: XmlElement;
   readonly scope: Scope;
+  readonly tag: string;
   readonly name: string;
 }
 
@@ -95,6 +96,26 @@ function orAbsent<T>(read: Scalar<T>): Scalar<T | undefined> {
       : read(text, path, options);
 }
 
+type Defined<T> = {
+  [K in keyof T as undefined extends T[K] ? never : K]: T[K];
+} & { [K in keyof T as undefined extends T[K] ? K : never]?: Exclude<T[K], undefined> };
+
+function defined<const T extends object>(members: T): Defined<T>;
+function defined(members: Readonly<Record<string, unknown>>): object {
+  const result: Record<string, unknown> = {};
+  for (const name in members) {
+    const value = members[name];
+    if (value !== undefined && Object.prototype.hasOwnProperty.call(members, name)) {
+      result[name] = value;
+    }
+  }
+  return result;
+}
+
+function filled<T extends { readonly length: number }>(values: T): T | undefined {
+  return values.length === 0 ? undefined : values;
+}
+
 function scopeOf(element: XmlElement, parent: Scope): Scope {
   let scope = parent;
   for (const [name, value] of Object.entries(getAttributes(element))) {
@@ -113,6 +134,16 @@ function namespaceOf(scope: Scope, prefix: string, options: XmlReadOptions): str
   return typeof alias === "string" ? alias : uri;
 }
 
+function clarkName(tag: string, scope: Scope, options: XmlReadOptions): string {
+  const colon = tag.indexOf(":");
+  const prefix = colon === -1 ? "" : tag.slice(0, colon);
+  return "{" + namespaceOf(scope, prefix, options) + "}" + tag.slice(colon + 1);
+}
+
+function is(child: Child, name: string): boolean {
+  return child.name === name || child.tag === name;
+}
+
 function matches(
   element: XmlElement,
   scope: Scope,
@@ -120,12 +151,7 @@ function matches(
   options: XmlReadOptions,
 ): boolean {
   const tag = getTagName(element);
-  if (!name.startsWith("{")) {
-    return tag === name;
-  }
-  const colon = tag.indexOf(":");
-  const prefix = colon === -1 ? "" : tag.slice(0, colon);
-  return "{" + namespaceOf(scope, prefix, options) + "}" + tag.slice(colon + 1) === name;
+  return tag === name || clarkName(tag, scope, options) === name;
 }
 
 function localName(name: string): string {
@@ -138,20 +164,21 @@ function textOf(element: XmlElement): string {
     .join("");
 }
 
-function childElements(
-  element: XmlElement,
-  scope: Scope,
-  names: readonly string[],
-  options: XmlReadOptions,
-): Child[] {
-  return getChildren(element).flatMap((node): Child[] => {
-    if (isXmlText(node)) {
-      return [];
+function childElements(element: XmlElement, scope: Scope, options: XmlReadOptions): Child[] {
+  const children: Child[] = [];
+  for (const node of getChildren(element)) {
+    if (!isXmlText(node)) {
+      const childScope = scopeOf(node, scope);
+      const tag = getTagName(node);
+      children.push({
+        element: node,
+        scope: childScope,
+        tag,
+        name: clarkName(tag, childScope, options),
+      });
     }
-    const childScope = scopeOf(node, scope);
-    const name = names.find((candidate) => matches(node, childScope, candidate, options));
-    return name === undefined ? [] : [{ element: node, scope: childScope, name }];
-  });
+  }
+  return children;
 }
 
 function attributeValue<T>(
@@ -199,7 +226,7 @@ function nillable<T>(read: Read<T>): Read<T | null> {
       return read(element, path, scope, options);
     }
     if (options.onReport !== undefined) {
-      reportUnread(element, path, scope, [], [], false, options);
+      reportUnread(element, childElements(element, scope, options), path, scope, [], [], false, options);
     }
     return null;
   };
@@ -221,27 +248,36 @@ function scalarElement<T>(read: Scalar<T>): Read<T> {
       if (value === undefined) {
         reportEmpty(path, elementName(element, scope, options), options);
       }
-      reportUnread(element, path, scope, [], [], true, options);
+      reportUnread(element, childElements(element, scope, options), path, scope, [], [], true, options);
     }
     return value;
   };
 }
 
 function one<T>(
-  element: XmlElement,
+  children: readonly Child[],
   path: string,
-  scope: Scope,
   name: string,
   read: Read<T>,
   options: XmlReadOptions,
   needed = false,
 ): T | undefined {
-  const found = childElements(element, scope, [name], options);
+  let first: Child | undefined;
+  let count = 0;
+  for (const child of children) {
+    if (is(child, name)) {
+      first ??= child;
+      count++;
+    }
+  }
+  if (first === undefined) {
+    return undefined;
+  }
   const tooMany = (): XmlDataError =>
-    new XmlDataError(path, "expected at most one <" + localName(name) + ">, found " + found.length);
+    new XmlDataError(path, "expected at most one <" + localName(name) + ">, found " + count);
   if (options.errors === "report") {
     return firstReadable(
-      found,
+      children.filter((child) => is(child, name)).map((child) => ({ ...child, name })),
       path,
       (child, at, inner) => read(child.element, at, child.scope, inner),
       tooMany,
@@ -249,27 +285,30 @@ function one<T>(
       options,
     );
   }
-  if (found.length > 1) {
+  if (count > 1) {
     throw tooMany();
   }
-  const [first] = found;
-  return first === undefined
-    ? undefined
-    : read(first.element, path + "/" + localName(name), first.scope, options);
+  return read(first.element, path + "/" + localName(name), first.scope, options);
 }
 
 function many<T>(
-  element: XmlElement,
+  children: readonly Child[],
   path: string,
-  scope: Scope,
   name: string,
   read: Read<T>,
   options: XmlReadOptions,
 ): T[] {
-  return childElements(element, scope, [name], options).flatMap((child, index) => {
-    const at = path + "/" + localName(name) + "[" + index + "]";
-    return kept((inner) => read(child.element, at, child.scope, inner), at, name, options);
-  });
+  const values: T[] = [];
+  let index = 0;
+  for (const child of children) {
+    if (is(child, name)) {
+      const at = path + "/" + localName(name) + "[" + index++ + "]";
+      values.push(
+        ...kept((inner) => read(child.element, at, child.scope, inner), at, name, options),
+      );
+    }
+  }
+  return values;
 }
 
 function freePrefixes(node: XmlNode, declared: ReadonlySet<string>, free: Set<string>): void {
@@ -356,7 +395,7 @@ function reportEmpty(path: string, name: string, options: XmlReadOptions): void 
 
 function reportElements(
   reason: XmlReadReportReason,
-  found: readonly Omit<Child, "element">[],
+  found: readonly Pick<Child, "name" | "scope">[],
   path: string,
   message: string,
   options: XmlReadOptions,
@@ -413,6 +452,7 @@ function reportAttributes(
 
 function reportUnread(
   element: XmlElement,
+  children: readonly Child[],
   path: string,
   scope: Scope,
   elements: readonly string[] | "any",
@@ -429,15 +469,12 @@ function reportUnread(
   if (elements === "any") {
     return;
   }
-  const unknown = getChildren(element).flatMap((node) => {
-    if (isXmlText(node)) {
-      return [];
-    }
-    const childScope = scopeOf(node, scope);
-    return elements.some((name) => matches(node, childScope, name, options))
-      ? []
-      : [{ name: elementName(node, childScope, options), scope: childScope }];
-  });
+  const unknown = children
+    .filter((child) => !elements.some((name) => is(child, name)))
+    .map((child) => ({
+      name: elementName(child.element, child.scope, options),
+      scope: child.scope,
+    }));
   reportElements("unknownElement", unknown, path, "unknown element", options);
 }
 
@@ -895,54 +932,79 @@ function settle(element: XmlElement, outer: Outer): XmlElement {
 
 const NAMESPACES: Scope = {"groundspeak":"http://www.groundspeak.com/cache/1/0/1","xsi":"http://www.w3.org/2001/XMLSchema-instance"};
 
+const N0 = "{http://www.groundspeak.com/cache/1/0/1}name";
+const N1 = "{http://www.groundspeak.com/cache/1/0/1}placed_by";
+const N2 = "{http://www.groundspeak.com/cache/1/0/1}owner";
+const N3 = "{http://www.groundspeak.com/cache/1/0/1}type";
+const N4 = "{http://www.groundspeak.com/cache/1/0/1}container";
+const N5 = "{http://www.groundspeak.com/cache/1/0/1}attributes";
+const N6 = "{http://www.groundspeak.com/cache/1/0/1}difficulty";
+const N7 = "{http://www.groundspeak.com/cache/1/0/1}terrain";
+const N8 = "{http://www.groundspeak.com/cache/1/0/1}country";
+const N9 = "{http://www.groundspeak.com/cache/1/0/1}state";
+const N10 = "{http://www.groundspeak.com/cache/1/0/1}short_description";
+const N11 = "{http://www.groundspeak.com/cache/1/0/1}long_description";
+const N12 = "{http://www.groundspeak.com/cache/1/0/1}encoded_hints";
+const N13 = "{http://www.groundspeak.com/cache/1/0/1}logs";
+const N14 = "{http://www.groundspeak.com/cache/1/0/1}travelbugs";
+const N15 = "{http://www.groundspeak.com/cache/1/0/1}attribute";
+const N16 = "{http://www.groundspeak.com/cache/1/0/1}log";
+const N17 = "{http://www.groundspeak.com/cache/1/0/1}date";
+const N18 = "{http://www.groundspeak.com/cache/1/0/1}finder";
+const N19 = "{http://www.groundspeak.com/cache/1/0/1}text";
+const N20 = "{http://www.groundspeak.com/cache/1/0/1}log_wpt";
+const N21 = "{http://www.groundspeak.com/cache/1/0/1}travelbug";
+const N22 = "{http://www.groundspeak.com/cache/1/0/1}cache";
+
 function readCache(
   element: XmlElement,
   path: string,
   scope: Scope,
   options: XmlReadOptions,
 ): $groundspeak_cache.Cache {
+  const children = childElements(element, scope, options);
   if (options.onReport !== undefined) {
-    reportUnread(element, path, scope, ["{http://www.groundspeak.com/cache/1/0/1}name","{http://www.groundspeak.com/cache/1/0/1}placed_by","{http://www.groundspeak.com/cache/1/0/1}owner","{http://www.groundspeak.com/cache/1/0/1}type","{http://www.groundspeak.com/cache/1/0/1}container","{http://www.groundspeak.com/cache/1/0/1}attributes","{http://www.groundspeak.com/cache/1/0/1}difficulty","{http://www.groundspeak.com/cache/1/0/1}terrain","{http://www.groundspeak.com/cache/1/0/1}country","{http://www.groundspeak.com/cache/1/0/1}state","{http://www.groundspeak.com/cache/1/0/1}short_description","{http://www.groundspeak.com/cache/1/0/1}long_description","{http://www.groundspeak.com/cache/1/0/1}encoded_hints","{http://www.groundspeak.com/cache/1/0/1}logs","{http://www.groundspeak.com/cache/1/0/1}travelbugs"], ["id","available","archived"], false, options);
+    reportUnread(element, children, path, scope, [N0, N1, N2, N3, N4, N5, N6, N7, N8, N9, N10, N11, N12, N13, N14], ["id", "available", "archived"], false, options);
   }
   const v1 = attribute(element, "id", path, scalarString, options);
   const v2 = attribute(element, "available", path, scalarString, options);
   const v3 = attribute(element, "archived", path, scalarString, options);
-  const v4 = one(element, path, scope, "{http://www.groundspeak.com/cache/1/0/1}name", scalarElement(scalarString), options);
-  const v5 = one(element, path, scope, "{http://www.groundspeak.com/cache/1/0/1}placed_by", scalarElement(scalarString), options);
-  const v6 = many(element, path, scope, "{http://www.groundspeak.com/cache/1/0/1}owner", nillable(readCacheOwner), options);
-  const v7 = one(element, path, scope, "{http://www.groundspeak.com/cache/1/0/1}type", scalarElement(scalarString), options);
-  const v8 = one(element, path, scope, "{http://www.groundspeak.com/cache/1/0/1}container", scalarElement(scalarString), options);
-  const v9 = many(element, path, scope, "{http://www.groundspeak.com/cache/1/0/1}attributes", readCacheAttributes, options);
-  const v10 = one(element, path, scope, "{http://www.groundspeak.com/cache/1/0/1}difficulty", scalarElement(scalarString), options);
-  const v11 = one(element, path, scope, "{http://www.groundspeak.com/cache/1/0/1}terrain", scalarElement(scalarString), options);
-  const v12 = one(element, path, scope, "{http://www.groundspeak.com/cache/1/0/1}country", scalarElement(scalarString), options);
-  const v13 = one(element, path, scope, "{http://www.groundspeak.com/cache/1/0/1}state", scalarElement(scalarString), options);
-  const v14 = many(element, path, scope, "{http://www.groundspeak.com/cache/1/0/1}short_description", nillable(readCacheShortDescription), options);
-  const v15 = many(element, path, scope, "{http://www.groundspeak.com/cache/1/0/1}long_description", nillable(readCacheLongDescription), options);
-  const v16 = one(element, path, scope, "{http://www.groundspeak.com/cache/1/0/1}encoded_hints", scalarElement(scalarString), options);
-  const v17 = many(element, path, scope, "{http://www.groundspeak.com/cache/1/0/1}logs", readCacheLogs, options);
-  const v18 = many(element, path, scope, "{http://www.groundspeak.com/cache/1/0/1}travelbugs", readCacheTravelbugs, options);
-  return {
+  const v4 = one(children, path, N0, scalarElement(scalarString), options);
+  const v5 = one(children, path, N1, scalarElement(scalarString), options);
+  const v6 = many(children, path, N2, nillable(readCacheOwner), options);
+  const v7 = one(children, path, N3, scalarElement(scalarString), options);
+  const v8 = one(children, path, N4, scalarElement(scalarString), options);
+  const v9 = many(children, path, N5, readCacheAttributes, options);
+  const v10 = one(children, path, N6, scalarElement(scalarString), options);
+  const v11 = one(children, path, N7, scalarElement(scalarString), options);
+  const v12 = one(children, path, N8, scalarElement(scalarString), options);
+  const v13 = one(children, path, N9, scalarElement(scalarString), options);
+  const v14 = many(children, path, N10, nillable(readCacheShortDescription), options);
+  const v15 = many(children, path, N11, nillable(readCacheLongDescription), options);
+  const v16 = one(children, path, N12, scalarElement(scalarString), options);
+  const v17 = many(children, path, N13, readCacheLogs, options);
+  const v18 = many(children, path, N14, readCacheTravelbugs, options);
+  return defined({
     kind: "cache",
-    ...(v1 === undefined ? {} : { id: v1 }),
-    ...(v2 === undefined ? {} : { available: v2 }),
-    ...(v3 === undefined ? {} : { archived: v3 }),
-    ...(v4 === undefined ? {} : { name: v4 }),
-    ...(v5 === undefined ? {} : { placed_by: v5 }),
-    ...(v6.length === 0 ? {} : { owner: v6 }),
-    ...(v7 === undefined ? {} : { type: v7 }),
-    ...(v8 === undefined ? {} : { container: v8 }),
-    ...(v9.length === 0 ? {} : { attributes: v9 }),
-    ...(v10 === undefined ? {} : { difficulty: v10 }),
-    ...(v11 === undefined ? {} : { terrain: v11 }),
-    ...(v12 === undefined ? {} : { country: v12 }),
-    ...(v13 === undefined ? {} : { state: v13 }),
-    ...(v14.length === 0 ? {} : { short_description: v14 }),
-    ...(v15.length === 0 ? {} : { long_description: v15 }),
-    ...(v16 === undefined ? {} : { encoded_hints: v16 }),
-    ...(v17.length === 0 ? {} : { logs: v17 }),
-    ...(v18.length === 0 ? {} : { travelbugs: v18 }),
-  };
+    id: v1,
+    available: v2,
+    archived: v3,
+    name: v4,
+    placed_by: v5,
+    owner: filled(v6),
+    type: v7,
+    container: v8,
+    attributes: filled(v9),
+    difficulty: v10,
+    terrain: v11,
+    country: v12,
+    state: v13,
+    short_description: filled(v14),
+    long_description: filled(v15),
+    encoded_hints: v16,
+    logs: filled(v17),
+    travelbugs: filled(v18),
+  });
 }
 
 function writeCache(value: $groundspeak_cache.Cache, name: string): XmlElement {
@@ -1023,13 +1085,14 @@ function readCacheAttributes(
   scope: Scope,
   options: XmlReadOptions,
 ): $groundspeak_cache.CacheAttributes {
+  const children = childElements(element, scope, options);
   if (options.onReport !== undefined) {
-    reportUnread(element, path, scope, ["{http://www.groundspeak.com/cache/1/0/1}attribute"], [], false, options);
+    reportUnread(element, children, path, scope, [N15], [], false, options);
   }
-  const v0 = many(element, path, scope, "{http://www.groundspeak.com/cache/1/0/1}attribute", nillable(readCacheAttributesAttribute), options);
-  return {
-    ...(v0.length === 0 ? {} : { attribute: v0 }),
-  };
+  const v0 = many(children, path, N15, nillable(readCacheAttributesAttribute), options);
+  return defined({
+    attribute: filled(v0),
+  });
 }
 
 function writeCacheAttributes(value: $groundspeak_cache.CacheAttributes, name: string): XmlElement {
@@ -1050,16 +1113,16 @@ function readCacheAttributesAttribute(
   options: XmlReadOptions,
 ): $groundspeak_cache.CacheAttributesAttribute {
   if (options.onReport !== undefined) {
-    reportUnread(element, path, scope, [], ["id","inc"], true, options);
+    reportUnread(element, childElements(element, scope, options), path, scope, [], ["id", "inc"], true, options);
   }
   const v0 = attribute(element, "id", path, scalarString, options);
   const v1 = attribute(element, "inc", path, orAbsent(exactly(scalarNumber)), options);
   const v2 = scalarString(textOf(element), path, options);
-  return {
-    ...(v0 === undefined ? {} : { id: v0 }),
-    ...(v1 === undefined ? {} : { inc: v1 }),
+  return defined({
+    id: v0,
+    inc: v1,
     value: v2,
-  };
+  });
 }
 
 function writeCacheAttributesAttribute(value: $groundspeak_cache.CacheAttributesAttribute, name: string): XmlElement {
@@ -1081,13 +1144,14 @@ function readCacheLogs(
   scope: Scope,
   options: XmlReadOptions,
 ): $groundspeak_cache.CacheLogs {
+  const children = childElements(element, scope, options);
   if (options.onReport !== undefined) {
-    reportUnread(element, path, scope, ["{http://www.groundspeak.com/cache/1/0/1}log"], [], false, options);
+    reportUnread(element, children, path, scope, [N16], [], false, options);
   }
-  const v0 = many(element, path, scope, "{http://www.groundspeak.com/cache/1/0/1}log", readCacheLogsLog, options);
-  return {
-    ...(v0.length === 0 ? {} : { log: v0 }),
-  };
+  const v0 = many(children, path, N16, readCacheLogsLog, options);
+  return defined({
+    log: filled(v0),
+  });
 }
 
 function writeCacheLogs(value: $groundspeak_cache.CacheLogs, name: string): XmlElement {
@@ -1107,23 +1171,24 @@ function readCacheLogsLog(
   scope: Scope,
   options: XmlReadOptions,
 ): $groundspeak_cache.CacheLogsLog {
+  const children = childElements(element, scope, options);
   if (options.onReport !== undefined) {
-    reportUnread(element, path, scope, ["{http://www.groundspeak.com/cache/1/0/1}date","{http://www.groundspeak.com/cache/1/0/1}type","{http://www.groundspeak.com/cache/1/0/1}finder","{http://www.groundspeak.com/cache/1/0/1}text","{http://www.groundspeak.com/cache/1/0/1}log_wpt"], ["id"], false, options);
+    reportUnread(element, children, path, scope, [N17, N3, N18, N19, N20], ["id"], false, options);
   }
   const v0 = attribute(element, "id", path, scalarString, options);
-  const v1 = one(element, path, scope, "{http://www.groundspeak.com/cache/1/0/1}date", scalarElement(scalarString), options);
-  const v2 = one(element, path, scope, "{http://www.groundspeak.com/cache/1/0/1}type", scalarElement(scalarString), options);
-  const v3 = many(element, path, scope, "{http://www.groundspeak.com/cache/1/0/1}finder", nillable(readCacheLogsLogFinder), options);
-  const v4 = many(element, path, scope, "{http://www.groundspeak.com/cache/1/0/1}text", nillable(readCacheLogsLogText), options);
-  const v5 = many(element, path, scope, "{http://www.groundspeak.com/cache/1/0/1}log_wpt", readCacheLogsLogLogWpt, options);
-  return {
-    ...(v0 === undefined ? {} : { id: v0 }),
-    ...(v1 === undefined ? {} : { date: v1 }),
-    ...(v2 === undefined ? {} : { type: v2 }),
-    ...(v3.length === 0 ? {} : { finder: v3 }),
-    ...(v4.length === 0 ? {} : { text: v4 }),
-    ...(v5.length === 0 ? {} : { log_wpt: v5 }),
-  };
+  const v1 = one(children, path, N17, scalarElement(scalarString), options);
+  const v2 = one(children, path, N3, scalarElement(scalarString), options);
+  const v3 = many(children, path, N18, nillable(readCacheLogsLogFinder), options);
+  const v4 = many(children, path, N19, nillable(readCacheLogsLogText), options);
+  const v5 = many(children, path, N20, readCacheLogsLogLogWpt, options);
+  return defined({
+    id: v0,
+    date: v1,
+    type: v2,
+    finder: filled(v3),
+    text: filled(v4),
+    log_wpt: filled(v5),
+  });
 }
 
 function writeCacheLogsLog(value: $groundspeak_cache.CacheLogsLog, name: string): XmlElement {
@@ -1163,14 +1228,14 @@ function readCacheLogsLogFinder(
   options: XmlReadOptions,
 ): $groundspeak_cache.CacheLogsLogFinder {
   if (options.onReport !== undefined) {
-    reportUnread(element, path, scope, [], ["id"], true, options);
+    reportUnread(element, childElements(element, scope, options), path, scope, [], ["id"], true, options);
   }
   const v0 = attribute(element, "id", path, scalarString, options);
   const v1 = scalarString(textOf(element), path, options);
-  return {
-    ...(v0 === undefined ? {} : { id: v0 }),
+  return defined({
+    id: v0,
     value: v1,
-  };
+  });
 }
 
 function writeCacheLogsLogFinder(value: $groundspeak_cache.CacheLogsLogFinder, name: string): XmlElement {
@@ -1190,14 +1255,14 @@ function readCacheLogsLogLogWpt(
   options: XmlReadOptions,
 ): $groundspeak_cache.CacheLogsLogLogWpt {
   if (options.onReport !== undefined) {
-    reportUnread(element, path, scope, [], ["lat","lon"], false, options);
+    reportUnread(element, childElements(element, scope, options), path, scope, [], ["lat", "lon"], false, options);
   }
   const v0 = attribute(element, "lat", path, scalarString, options);
   const v1 = attribute(element, "lon", path, scalarString, options);
-  return {
-    ...(v0 === undefined ? {} : { lat: v0 }),
-    ...(v1 === undefined ? {} : { lon: v1 }),
-  };
+  return defined({
+    lat: v0,
+    lon: v1,
+  });
 }
 
 function writeCacheLogsLogLogWpt(value: $groundspeak_cache.CacheLogsLogLogWpt, name: string): XmlElement {
@@ -1219,14 +1284,14 @@ function readCacheLogsLogText(
   options: XmlReadOptions,
 ): $groundspeak_cache.CacheLogsLogText {
   if (options.onReport !== undefined) {
-    reportUnread(element, path, scope, [], ["encoded"], true, options);
+    reportUnread(element, childElements(element, scope, options), path, scope, [], ["encoded"], true, options);
   }
   const v0 = attribute(element, "encoded", path, scalarString, options);
   const v1 = scalarString(textOf(element), path, options);
-  return {
-    ...(v0 === undefined ? {} : { encoded: v0 }),
+  return defined({
+    encoded: v0,
     value: v1,
-  };
+  });
 }
 
 function writeCacheLogsLogText(value: $groundspeak_cache.CacheLogsLogText, name: string): XmlElement {
@@ -1246,14 +1311,14 @@ function readCacheLongDescription(
   options: XmlReadOptions,
 ): $groundspeak_cache.CacheLongDescription {
   if (options.onReport !== undefined) {
-    reportUnread(element, path, scope, [], ["html"], true, options);
+    reportUnread(element, childElements(element, scope, options), path, scope, [], ["html"], true, options);
   }
   const v0 = attribute(element, "html", path, scalarString, options);
   const v1 = scalarString(textOf(element), path, options);
-  return {
-    ...(v0 === undefined ? {} : { html: v0 }),
+  return defined({
+    html: v0,
     value: v1,
-  };
+  });
 }
 
 function writeCacheLongDescription(value: $groundspeak_cache.CacheLongDescription, name: string): XmlElement {
@@ -1273,14 +1338,14 @@ function readCacheOwner(
   options: XmlReadOptions,
 ): $groundspeak_cache.CacheOwner {
   if (options.onReport !== undefined) {
-    reportUnread(element, path, scope, [], ["id"], true, options);
+    reportUnread(element, childElements(element, scope, options), path, scope, [], ["id"], true, options);
   }
   const v0 = attribute(element, "id", path, scalarString, options);
   const v1 = scalarString(textOf(element), path, options);
-  return {
-    ...(v0 === undefined ? {} : { id: v0 }),
+  return defined({
+    id: v0,
     value: v1,
-  };
+  });
 }
 
 function writeCacheOwner(value: $groundspeak_cache.CacheOwner, name: string): XmlElement {
@@ -1300,14 +1365,14 @@ function readCacheShortDescription(
   options: XmlReadOptions,
 ): $groundspeak_cache.CacheShortDescription {
   if (options.onReport !== undefined) {
-    reportUnread(element, path, scope, [], ["html"], true, options);
+    reportUnread(element, childElements(element, scope, options), path, scope, [], ["html"], true, options);
   }
   const v0 = attribute(element, "html", path, scalarString, options);
   const v1 = scalarString(textOf(element), path, options);
-  return {
-    ...(v0 === undefined ? {} : { html: v0 }),
+  return defined({
+    html: v0,
     value: v1,
-  };
+  });
 }
 
 function writeCacheShortDescription(value: $groundspeak_cache.CacheShortDescription, name: string): XmlElement {
@@ -1326,13 +1391,14 @@ function readCacheTravelbugs(
   scope: Scope,
   options: XmlReadOptions,
 ): $groundspeak_cache.CacheTravelbugs {
+  const children = childElements(element, scope, options);
   if (options.onReport !== undefined) {
-    reportUnread(element, path, scope, ["{http://www.groundspeak.com/cache/1/0/1}travelbug"], [], false, options);
+    reportUnread(element, children, path, scope, [N21], [], false, options);
   }
-  const v0 = many(element, path, scope, "{http://www.groundspeak.com/cache/1/0/1}travelbug", readCacheTravelbugsTravelbug, options);
-  return {
-    ...(v0.length === 0 ? {} : { travelbug: v0 }),
-  };
+  const v0 = many(children, path, N21, readCacheTravelbugsTravelbug, options);
+  return defined({
+    travelbug: filled(v0),
+  });
 }
 
 function writeCacheTravelbugs(value: $groundspeak_cache.CacheTravelbugs, name: string): XmlElement {
@@ -1352,17 +1418,18 @@ function readCacheTravelbugsTravelbug(
   scope: Scope,
   options: XmlReadOptions,
 ): $groundspeak_cache.CacheTravelbugsTravelbug {
+  const children = childElements(element, scope, options);
   if (options.onReport !== undefined) {
-    reportUnread(element, path, scope, ["{http://www.groundspeak.com/cache/1/0/1}name"], ["id","ref"], false, options);
+    reportUnread(element, children, path, scope, [N0], ["id", "ref"], false, options);
   }
   const v0 = attribute(element, "id", path, scalarString, options);
   const v1 = attribute(element, "ref", path, scalarString, options);
-  const v2 = one(element, path, scope, "{http://www.groundspeak.com/cache/1/0/1}name", scalarElement(scalarString), options);
-  return {
-    ...(v0 === undefined ? {} : { id: v0 }),
-    ...(v1 === undefined ? {} : { ref: v1 }),
-    ...(v2 === undefined ? {} : { name: v2 }),
-  };
+  const v2 = one(children, path, N0, scalarElement(scalarString), options);
+  return defined({
+    id: v0,
+    ref: v1,
+    name: v2,
+  });
 }
 
 function writeCacheTravelbugsTravelbug(value: $groundspeak_cache.CacheTravelbugsTravelbug, name: string): XmlElement {
@@ -1386,7 +1453,7 @@ export function parseCache(
   adapter: XmlAdapter,
   options: XmlReadOptions = {},
 ): $groundspeak_cache.Cache {
-  return rootOf(xml, adapter, "{http://www.groundspeak.com/cache/1/0/1}cache", readCache, options);
+  return rootOf(xml, adapter, N22, readCache, options);
 }
 
 /** Builds a `<groundspeak:cache>` document. */
