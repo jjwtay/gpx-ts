@@ -123,7 +123,7 @@ conversion to GPX 1.0.
 
 The examples here use `fastXmlParserAdapter`. Any `XmlAdapter` of
 [xmlez](https://github.com/jjwtay/xmlez) can be passed in its place, and gives
-the same documents:
+the same documents for well-formed GPX, apart from rare cases:
 
 | Where the code runs | Adapter                                                                                                  |
 | ------------------- | -------------------------------------------------------------------------------------------------------- |
@@ -136,6 +136,24 @@ the same documents:
 `fastXmlParserAdapter` can fail to load in a browser, with
 `Buffer is not defined`, depending on the bundler. `domParserAdapter` does not,
 and makes a smaller bundle.
+
+### Reading large files faster
+
+`saxAdapter` of `@xmlez/adapter-sax` can take the place of
+`fastXmlParserAdapter`. With it, `parseGpx` takes about half the time:
+
+```ts
+import { saxAdapter } from "@xmlez/adapter-sax";
+
+const document = parseGpx(xml, saxAdapter);
+```
+
+It needs Node.js 22 or later, and is stricter about XML that is not well-formed.
+For example, `&nbsp;` is an error, which `fastXmlParserAdapter` reads. It does
+read files that `fastXmlParserAdapter` rejects, such as those that start with
+`<?xml-stylesheet …?>` without an XML declaration. Its
+[documentation](https://jjwtay.github.io/xmlez/packages/adapter-sax) lists every
+difference.
 
 ## Which version a document is
 

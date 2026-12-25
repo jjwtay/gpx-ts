@@ -12,7 +12,8 @@ npm install @gpx-ts/parser @xmlez/adapter-fast-xml-parser # for Node.js
 The packages are ES modules only: load them with `import` or `import()`. There
 is no CommonJS build, and `require` does not work.
 
-The adapters give the same documents. See
+The adapters give the same documents for well-formed GPX, apart from rare cases.
+For large files there is a faster one, `@xmlez/adapter-sax`. See
 [Choosing an XML adapter](/packages/parser#choosing-an-xml-adapter).
 
 ## Parse a document
