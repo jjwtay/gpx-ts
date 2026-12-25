@@ -63,6 +63,29 @@ export const LIBRARIES = [
     note: "activities only: no files with just routes or waypoints. AGPL",
     read: 'import { SportsLib } from "@sports-alliance/sports-lib"; globalThis.x = SportsLib;',
   },
+  {
+    id: "loaders-gl",
+    packages: ["@loaders.gl/geospatial", "@loaders.gl/core"],
+    note: "gives GeoJSON, which has no line of one point",
+    read: [
+      'import { parse } from "@loaders.gl/core";',
+      'import { GPXLoader } from "@loaders.gl/geospatial/gpx/bundled";',
+      'globalThis.x = (xml) => parse(xml, GPXLoader, { gpx: { shape: "geojson-table" } });',
+    ].join("\n"),
+  },
+  {
+    id: "topokit",
+    packages: ["topokit"],
+    note: "writes one track, without routes, waypoints or extensions",
+    read: 'import { parseGpx } from "topokit/formats"; globalThis.x = parseGpx;',
+    write: 'import { parseGpx, toGpx } from "topokit/formats"; globalThis.x = [parseGpx, toGpx];',
+  },
+  {
+    id: "stride",
+    packages: ["@alosha/stride"],
+    note: "activities only: reads the points of tracks, not routes or waypoints",
+    read: 'import { parse } from "@alosha/stride"; globalThis.x = parse;',
+  },
 ];
 
 /** Found before and left out on purpose, so that `find.mjs` does not bring them up again. */
@@ -83,5 +106,15 @@ export const NOT_COMPARED = {
   "gpx-parse": "last released in 2016",
   "quantified-self-lib": "an old name of sports-lib",
   "@thomaschampagne/sports-lib": "a fork of sports-lib",
+  "gpx-parser-ts": "last released in 2023",
+  "@tripheroics/gpx-parse": "a fork of gpx-parse",
+  "extract-gpx-data-delf01": "a command-line tool that reads a folder of files",
+  "gps-util": "last released in 2016",
+  stoplight: "finds stops in a track, last released in 2016",
+  "gpx-stabilizer": "removes noise from recordings",
+  "@rousen/gpxparser": "a wrapper of @tmcw/togeojson",
+  "gis-read": "a converter of many formats, reads GPX with @tmcw/togeojson",
+  "@file-viewer/renderer-geo": "a viewer, reads GPX with @tmcw/togeojson",
+  geopbf: "a container format that can import GPX",
   "guitarpro-parser": "another format that is called .gpx",
 };
