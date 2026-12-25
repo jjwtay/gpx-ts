@@ -55,7 +55,7 @@
     "@gpx-ts/extensions": "0.2.1",
     "@gpx-ts/gpx10": "0.2.1",
     "@gpx-ts/gpx11": "0.2.1",
-    "@xmlez/adapter": "^0.15.0"
+    "@xmlez/adapter": "^0.16.0"
   },
   "engines": {
     "node": ">=20"

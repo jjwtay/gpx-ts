@@ -93,6 +93,18 @@ describe("groundspeak-cache", () => {
     expect(groundspeak.readCache(groundspeak.withCache(undefined, read))).toEqual(expected);
   });
 
+  it("reports the xsi:type of a nil element, which is lost", () => {
+    const paths: string[] = [];
+    const read = groundspeak.readCache(
+      holder(
+        `<g:cache xmlns:g="http://www.groundspeak.com/cache/1/0/1" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xs="http://www.w3.org/2001/XMLSchema"><g:owner xsi:nil="true" xsi:type="xs:string"/></g:cache>`,
+      ),
+      { onReport: ({ reason, path }) => paths.push(`${reason} ${path}`) },
+    );
+    expect(read?.owner).toEqual([null]);
+    expect(paths).toEqual(["unknownAttribute /cache/owner[0]/@xsi:type"]);
+  });
+
   it("reads the version before too, and puts a new one in its place", () => {
     const old = cache("http://www.groundspeak.com/cache/1/0");
     expect(groundspeak.readCache(old)).toEqual(expected);
