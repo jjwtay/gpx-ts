@@ -1,6 +1,7 @@
 /**
  * The libraries that are compared. Each has an adapter in `adapters/<id>.mjs`, which is what
  * runs it. The first package is the library, and the others are what it needs in Node.js.
+ * `label` is its name in the report, when that is not the name of the package.
  * `read` and `write` are entry points for the size in a browser: reading, and both.
  */
 const OURS = [
@@ -19,6 +20,12 @@ export const LIBRARIES = [
     ],
     read: `${OURS} globalThis.x = (xml) => parseGpx(xml, a);`,
     write: `${OURS} globalThis.x = [(xml) => parseGpx(xml, a), (d) => buildGpx(d, a)];`,
+  },
+  {
+    id: "gpx-ts-sax",
+    label: "@gpx-ts/parser with sax",
+    packages: ["@gpx-ts/parser", "@gpx-ts/geojson", "@xmlez/adapter-sax"],
+    note: "gpx-ts with saxAdapter, which its README suggests for large files in Node.js",
   },
   {
     id: "togeojson",
@@ -86,6 +93,14 @@ export const LIBRARIES = [
     note: "activities only: reads the points of tracks, not routes or waypoints",
     read: 'import { parse } from "@alosha/stride"; globalThis.x = parse;',
   },
+  {
+    id: "brain-geo",
+    packages: ["@schlessera/brain-geo"],
+    note: "coordinates, elevation and time only: writes routes as tracks, without waypoints",
+    read: 'import { parseImportedTrack } from "@schlessera/brain-geo"; globalThis.x = parseImportedTrack;',
+    write:
+      'import { parseImportedTrack, writeGpx } from "@schlessera/brain-geo"; globalThis.x = [parseImportedTrack, writeGpx];',
+  },
 ];
 
 /** Found before and left out on purpose, so that `find.mjs` does not bring them up again. */
@@ -115,6 +130,8 @@ export const NOT_COMPARED = {
   "@rousen/gpxparser": "a wrapper of @tmcw/togeojson",
   "gis-read": "a converter of many formats, reads GPX with @tmcw/togeojson",
   "@file-viewer/renderer-geo": "a viewer, reads GPX with @tmcw/togeojson",
+  "@geoleaf-plugins/file-import": "a map plugin, reads GPX with @tmcw/togeojson",
+  fastgeotoolkit: "makes heatmaps of tracks",
   geopbf: "a container format that can import GPX",
   "guitarpro-parser": "another format that is called .gpx",
 };
