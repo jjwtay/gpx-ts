@@ -1,6 +1,6 @@
 {
   "name": "@gpx-ts/parser",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Parse and build GPX 1.0 and GPX 1.1 documents as typed objects.",
   "keywords": [
     "builder",
@@ -52,9 +52,9 @@
     "postpack": "node ../../scripts/source-condition.ts restore"
   },
   "dependencies": {
-    "@gpx-ts/extensions": "0.2.1",
-    "@gpx-ts/gpx10": "0.2.1",
-    "@gpx-ts/gpx11": "0.2.1",
+    "@gpx-ts/extensions": "0.2.2",
+    "@gpx-ts/gpx10": "0.2.2",
+    "@gpx-ts/gpx11": "0.2.2",
     "@xmlez/adapter": "^0.18.0"
   },
   "engines": {

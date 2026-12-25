@@ -1,6 +1,6 @@
 {
   "name": "@gpx-ts/extensions",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Typed GPX extensions: heart rate, cadence, power and more of Garmin, line styles of TopoGrafix and geocaches of Groundspeak.",
   "keywords": [
     "garmin",
