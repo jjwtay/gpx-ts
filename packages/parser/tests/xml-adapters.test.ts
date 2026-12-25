@@ -61,3 +61,16 @@ describe.each(files)("%s with sax", (_name, xml) => {
     );
   });
 });
+
+// The README says that a file can start with one.
+describe("GPX that starts with a processing instruction", () => {
+  const xml = `<?xml-stylesheet type="text/xsl" href="gpx.xsl"?>${GPX_11.replace(/^<\?xml[^>]*\?>/, "")}`;
+
+  it.each([
+    ["fast-xml-parser", fastXmlParserAdapter],
+    ["sax", saxAdapter],
+    ["a DOMParser", domAdapter],
+  ])("is parsed the same as without it, with %s", (_name, adapter) => {
+    expect(parseGpx(xml, adapter)).toStrictEqual(parseGpx(GPX_11, adapter));
+  });
+});

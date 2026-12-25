@@ -149,9 +149,7 @@ const document = parseGpx(xml, saxAdapter);
 ```
 
 It needs Node.js 22 or later, and is stricter about XML that is not well-formed.
-For example, `&nbsp;` is an error, which `fastXmlParserAdapter` reads. It does
-read files that `fastXmlParserAdapter` rejects, such as those that start with
-`<?xml-stylesheet …?>` without an XML declaration. Its
+For example, `&nbsp;` is an error, which `fastXmlParserAdapter` reads. Its
 [documentation](https://jjwtay.github.io/xmlez/packages/adapter-sax) lists every
 difference.
 
