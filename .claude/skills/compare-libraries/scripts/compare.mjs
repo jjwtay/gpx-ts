@@ -151,10 +151,10 @@ try {
   const tools = path.join(temporary, "tools");
   const toolsReady = install(tools, ["esbuild"]);
   const entries = await Promise.all(
-    libraries.map(async ({ id, packages, note, read, write }) => {
+    libraries.map(async ({ id, label, packages, note, read, write }) => {
       const folder = path.join(temporary, id);
       const [name] = packages;
-      const base = { id, name, note };
+      const base = { id, name: label ?? name, note };
       try {
         await Promise.all([install(folder, packages), toolsReady]);
       } catch (error) {
