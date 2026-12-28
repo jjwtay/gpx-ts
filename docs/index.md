@@ -5,6 +5,9 @@ hero:
   name: gpx-ts
   text: Typed GPX for TypeScript
   tagline: Types generated from the GPX schemas, and a parser and builder that reads each document as the version it is.
+  image:
+    src: /logo.svg
+    alt: gpx-ts logo
   actions:
     - theme: brand
       text: Get started
