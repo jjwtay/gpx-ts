@@ -7,6 +7,9 @@ import { nav, sidebar } from "./navigation.ts";
 /** The site is served from `https://<owner>.github.io/gpx-ts/`; set DOCS_BASE to serve it elsewhere. */
 const base = process.env["DOCS_BASE"] ?? "/gpx-ts/";
 
+/** The published site. Link previews need the absolute URL of their image. */
+const SITE = "https://jjwtay.github.io/gpx-ts/";
+
 /** Every package with a page under `packages/`, and in the API reference. */
 const PACKAGES = API_PACKAGES.map((entry) => entry.slug);
 
@@ -16,6 +19,12 @@ export default defineConfig({
   description:
     "Typed GPX for TypeScript: types generated from the GPX schemas, and a parser and builder that picks the right version.",
   base,
+  head: [
+    // `base` is not added to the links in `head`.
+    ["link", { rel: "icon", type: "image/svg+xml", href: `${base}logo.svg` }],
+    ["meta", { property: "og:image", content: `${SITE}social.png` }],
+    ["meta", { name: "twitter:card", content: "summary_large_image" }],
+  ],
   cleanUrls: true,
   lastUpdated: true,
   srcExclude: ["scripts/**", "tests/**", "README.md"],
@@ -40,6 +49,13 @@ export default defineConfig({
     },
   },
   themeConfig: {
+    // Switched by the theme of the site itself, not that of the system.
+    logo: {
+      light: "/logo-wordmark.svg",
+      dark: "/logo-wordmark-dark.svg",
+      alt: "gpx-ts",
+    },
+    siteTitle: false,
     nav,
     sidebar,
     outline: { level: [2, 3] },

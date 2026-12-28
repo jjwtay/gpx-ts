@@ -1,4 +1,8 @@
-# gpx-ts
+<h1 align="center">
+  <!-- One image with its own background: GitHub picks <picture> sources by the
+       color scheme of the browser, which can differ from the GitHub theme. -->
+  <img src="docs/public/logo-banner.svg" alt="gpx-ts" height="120">
+</h1>
 
 Typed GPX for TypeScript: types generated from the GPX schemas, and a parser
 and builder that reads each document as the version it is.
