@@ -86,6 +86,12 @@ import { trackStats } from "@gpx-ts/stats";
 const { distance, duration, elevation } = trackStats(track);
 ```
 
+## Read a large file
+
+`parseGpxStream` reads a file in pieces while it loads, so that the program can
+do something else in between. See
+[Reading a file in pieces](/packages/parser#reading-a-file-in-pieces).
+
 ## Build a document
 
 ```ts
