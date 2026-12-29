@@ -1,5 +1,15 @@
 # @gpx-ts/geojson
 
+## 0.3.0
+
+### Patch Changes
+
+- Updated dependencies [cb48c12]
+- Updated dependencies [5d07728]
+  - @gpx-ts/parser@0.3.0
+  - @gpx-ts/extensions@0.3.0
+  - @gpx-ts/gpx11@0.3.0
+
 ## 0.2.2
 
 ### Patch Changes

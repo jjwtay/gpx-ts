@@ -1,6 +1,6 @@
 {
   "name": "@gpx-ts/stats",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "description": "Distance, duration, speed and climb of GPX tracks and routes.",
   "keywords": [
     "distance",

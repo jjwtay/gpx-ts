@@ -1,5 +1,19 @@
 # @gpx-ts/parser
 
+## 0.3.0
+
+### Minor Changes
+
+- cb48c12: `parseGpxStream` reads a GPX document in pieces while it arrives, such as from `response.body`. Each piece is a small document with the next points, and `continues` says which track, segment or route goes on from the piece before. A file of 200,000 points no longer stops a page or a worker for seconds: a piece takes a few milliseconds to read.
+- 5d07728: `@xmlez/adapter` is now 0.20. Update the adapter that you pass, such as `@xmlez/adapter-fast-xml-parser`, to 0.20 as well, so that there is one version of it. What is read and written stays the same.
+
+### Patch Changes
+
+- Updated dependencies [5d07728]
+  - @gpx-ts/extensions@0.3.0
+  - @gpx-ts/gpx10@0.3.0
+  - @gpx-ts/gpx11@0.3.0
+
 ## 0.2.2
 
 ### Patch Changes
