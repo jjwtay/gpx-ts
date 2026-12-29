@@ -16,7 +16,10 @@ function pointsIn(value) {
   );
 }
 
-export const parse = (xml) => trackSwap.decodeActivity(Buffer.from(xml), { format: "gpx" });
+/** Without `sanitizeTimestamps: false` it leaves out the points that have no time. */
+const OPTIONS = { format: "gpx", sanitizeTimestamps: false };
+
+export const parse = (xml) => trackSwap.decodeActivity(Buffer.from(xml), OPTIONS);
 export async function write(activity) {
   const written = await trackSwap.encodeActivity(activity, { format: "gpx" });
   return typeof written === "string" ? written : Buffer.from(written).toString();

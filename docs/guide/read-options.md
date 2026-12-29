@@ -14,11 +14,11 @@ it forgives is set by the _read options_:
 ```ts
 import { defaultReadOptions, parseGpx, strictReadOptions } from "@gpx-ts/parser";
 
-parseGpx(xml, fastXmlParserAdapter); // forgiving
-parseGpx(xml, fastXmlParserAdapter, { read: strictReadOptions, errors: "throw" }); // forgives nothing
+parseGpx(xml, saxAdapter); // forgiving
+parseGpx(xml, saxAdapter, { read: strictReadOptions, errors: "throw" }); // forgives nothing
 
 // Another namespace that a program writes:
-parseGpx(xml, fastXmlParserAdapter, {
+parseGpx(xml, saxAdapter, {
   read: {
     ...defaultReadOptions,
     namespaceAliases: {
@@ -39,7 +39,7 @@ point without a position. The rest of the file is read. Pass `onReport` to be
 told what was left out, as nothing else tells you:
 
 ```ts
-const document = parseGpx(xml, fastXmlParserAdapter, {
+const document = parseGpx(xml, saxAdapter, {
   onReport: ({ reason, path, message }) => console.warn(reason, path, message),
 });
 ```
@@ -51,7 +51,7 @@ With `errors: "throw"` the first value that cannot be read throws an
 document:
 
 ```ts
-parseGpx(xml, fastXmlParserAdapter, { errors: "throw" });
+parseGpx(xml, saxAdapter, { errors: "throw" });
 ```
 
 The read options above still forgive what they do. To forgive nothing at all, add

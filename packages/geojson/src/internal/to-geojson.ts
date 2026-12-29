@@ -166,9 +166,9 @@ function waypointFeature(
  * ```ts
  * import { toGeoJson } from "@gpx-ts/geojson";
  * import { parseGpx } from "@gpx-ts/parser";
- * import { fastXmlParserAdapter } from "@xmlez/adapter-fast-xml-parser";
+ * import { saxAdapter } from "@xmlez/adapter-sax";
  *
- * const geojson = toGeoJson(parseGpx(xml, fastXmlParserAdapter));
+ * const geojson = toGeoJson(parseGpx(xml, saxAdapter));
  * geojson.features[0]?.properties.coordinateProperties?.heart; // [98, 101, null, …]
  * ```
  */

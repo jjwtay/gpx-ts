@@ -81,7 +81,7 @@ function parsePiece(
  * @param input - The GPX: a stream such as the `body` of a `Response`, what
  * `createReadStream` of Node.js gives, or other chunks of text or bytes. Text as
  * one string works too.
- * @param adapter - Parses the XML, such as `fastXmlParserAdapter` from `@xmlez/adapter-fast-xml-parser`.
+ * @param adapter - Parses the XML, such as `saxAdapter` from `@xmlez/adapter-sax`.
  * @param options - How the document is read, as for {@link parseGpx}, and how
  * long the pieces are; see {@link ParseGpxStreamOptions}.
  * @returns The pieces, in the order of the file. Each is read when it is asked
