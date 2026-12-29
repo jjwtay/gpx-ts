@@ -31,10 +31,10 @@ Everything is at **[jjwtay.github.io/gpx-ts](https://jjwtay.github.io/gpx-ts/)**
 | [`@gpx-ts/gpx10`](packages/gpx10)           | Types for GPX 1.0                                                 | [Guide](https://jjwtay.github.io/gpx-ts/packages/gpx10), [API](https://jjwtay.github.io/gpx-ts/api/gpx10)           |
 
 ```ts
-import { fastXmlParserAdapter } from "@xmlez/adapter-fast-xml-parser";
+import { saxAdapter } from "@xmlez/adapter-sax";
 import { parseGpx } from "@gpx-ts/parser";
 
-const document = parseGpx(xml, fastXmlParserAdapter);
+const document = parseGpx(xml, saxAdapter);
 if (document.version === "1.1") {
   document.gpx; // Gpx of @gpx-ts/gpx11
 } else {
@@ -64,10 +64,10 @@ the rest is kept. Pass `onReport` to be told what is left out, or
 `errors: "throw"` to stop at the first error:
 
 ```ts
-parseGpx(xml, fastXmlParserAdapter, {
+parseGpx(xml, saxAdapter, {
   onReport: ({ path, message }) => console.warn(path, message),
 });
-parseGpx(xml, fastXmlParserAdapter, { errors: "throw" });
+parseGpx(xml, saxAdapter, { errors: "throw" });
 ```
 
 See [`@gpx-ts/parser`](packages/parser#files-that-are-not-valid-gpx) for all of

@@ -11,7 +11,7 @@ import { prepare } from "./prepare.js";
  * document in the namespace of GPX 1.0 throws.
  *
  * @param xml - The GPX document.
- * @param adapter - Parses the XML, such as `fastXmlParserAdapter` from `@xmlez/adapter-fast-xml-parser`.
+ * @param adapter - Parses the XML, such as `saxAdapter` from `@xmlez/adapter-sax`.
  * @param options - How a document that is not valid GPX is read; see {@link ParseGpxOptions}.
  * @returns The `<gpx>` root element, typed by `@gpx-ts/gpx11`.
  * @throws `XmlDataError` from `@xmlez/adapter` when the root element is not
@@ -21,10 +21,10 @@ import { prepare } from "./prepare.js";
  *
  * @example
  * ```ts
- * import { fastXmlParserAdapter } from "@xmlez/adapter-fast-xml-parser";
+ * import { saxAdapter } from "@xmlez/adapter-sax";
  * import { parseGpx } from "@gpx-ts/parser/gpx11";
  *
- * const gpx = parseGpx(xml, fastXmlParserAdapter);
+ * const gpx = parseGpx(xml, saxAdapter);
  * ```
  */
 export function parseGpx(xml: string, adapter: XmlAdapter, options?: ParseGpxOptions): Gpx {

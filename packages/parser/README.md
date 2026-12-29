@@ -3,7 +3,7 @@
 Parse and build GPX 1.0 and GPX 1.1 documents as typed objects.
 
 ```sh
-npm install @gpx-ts/parser @xmlez/adapter-fast-xml-parser
+npm install @gpx-ts/parser @xmlez/adapter-sax
 ```
 
 The second package is the XML adapter that reads and writes the XML itself. In
@@ -13,10 +13,10 @@ a browser use `@xmlez/adapter-domparser` instead: see
 ## Parsing
 
 ```ts
-import { fastXmlParserAdapter } from "@xmlez/adapter-fast-xml-parser";
+import { saxAdapter } from "@xmlez/adapter-sax";
 import { parseGpx } from "@gpx-ts/parser";
 
-const document = parseGpx(xml, fastXmlParserAdapter);
+const document = parseGpx(xml, saxAdapter);
 
 if (document.version === "1.1") {
   document.gpx.metadata?.name; // Gpx of @gpx-ts/gpx11
@@ -52,7 +52,7 @@ const xml = buildGpx(
       wpt: [{ lat: 47.644548, lon: -122.326897, name: "Start" }],
     },
   },
-  fastXmlParserAdapter,
+  saxAdapter,
 );
 ```
 
@@ -101,7 +101,7 @@ set of types to work with:
 ```ts
 import { parseGpx, toGpx11 } from "@gpx-ts/parser";
 
-const { gpx } = toGpx11(parseGpx(xml, fastXmlParserAdapter), {
+const { gpx } = toGpx11(parseGpx(xml, saxAdapter), {
   onReport: ({ path, message }) => console.warn(`${path}: ${message}`),
 });
 gpx.metadata?.name; // whichever version the file has
@@ -121,37 +121,36 @@ conversion to GPX 1.0.
 
 ## Choosing an XML adapter
 
-The examples here use `fastXmlParserAdapter`. Any `XmlAdapter` of
+The examples here use `saxAdapter`. Any `XmlAdapter` of
 [xmlez](https://github.com/jjwtay/xmlez) can be passed in its place, and gives
 the same documents for well-formed GPX, apart from rare cases:
 
 | Where the code runs | Adapter                                                                                                  |
 | ------------------- | -------------------------------------------------------------------------------------------------------- |
 | A web page          | `domParserAdapter` of `@xmlez/adapter-domparser`, which uses the [`DOMParser`][domparser] of the browser |
-| Node.js             | `fastXmlParserAdapter` of `@xmlez/adapter-fast-xml-parser`                                               |
-| A web worker        | `fastXmlParserAdapter`: workers have no `DOMParser`                                                      |
+| Node.js             | `saxAdapter` of `@xmlez/adapter-sax`                                                                     |
+| A web worker        | `saxAdapter`: workers have no `DOMParser`                                                                |
 
 [domparser]: https://developer.mozilla.org/docs/Web/API/DOMParser
 
-`fastXmlParserAdapter` can fail to load in a browser, with
-`Buffer is not defined`, depending on the bundler. `domParserAdapter` does not,
-and makes a smaller bundle.
+### When to use another one in Node.js
 
-### Reading large files faster
+`fastXmlParserAdapter` of `@xmlez/adapter-fast-xml-parser` can take the place of
+`saxAdapter`. `parseGpx` takes about twice the time with it. Use it for:
 
-`saxAdapter` of `@xmlez/adapter-sax` can take the place of
-`fastXmlParserAdapter`. With it, `parseGpx` takes about half the time:
+- **Node.js 20:** `saxAdapter` needs Node.js 22 or later.
+- **Files that are not well-formed XML:** `saxAdapter` is stricter. For example,
+  `&nbsp;` is an error, which `fastXmlParserAdapter` reads.
 
 ```ts
-import { saxAdapter } from "@xmlez/adapter-sax";
+import { fastXmlParserAdapter } from "@xmlez/adapter-fast-xml-parser";
 
-const document = parseGpx(xml, saxAdapter);
+const document = parseGpx(xml, fastXmlParserAdapter);
 ```
 
-It needs Node.js 22 or later, and is stricter about XML that is not well-formed.
-For example, `&nbsp;` is an error, which `fastXmlParserAdapter` reads. Its
-[documentation](https://jjwtay.github.io/xmlez/packages/adapter-sax) lists every
-difference.
+The [documentation](https://jjwtay.github.io/xmlez/packages/adapter-sax) of
+`saxAdapter` lists every difference. In a browser, `fastXmlParserAdapter` can
+fail to load with `Buffer is not defined`, depending on the bundler.
 
 ### Reading a file in pieces
 
@@ -229,11 +228,11 @@ differs is left out, as in [Files with errors](#files-with-errors):
 ```ts
 import { defaultReadOptions, parseGpx, strictReadOptions } from "@gpx-ts/parser";
 
-parseGpx(xml, fastXmlParserAdapter); // forgiving
-parseGpx(xml, fastXmlParserAdapter, { read: strictReadOptions, errors: "throw" });
+parseGpx(xml, saxAdapter); // forgiving
+parseGpx(xml, saxAdapter, { read: strictReadOptions, errors: "throw" });
 
 // The defaults, with one of them changed:
-parseGpx(xml, fastXmlParserAdapter, {
+parseGpx(xml, saxAdapter, {
   read: { ...defaultReadOptions, emptyScalars: "error" },
 });
 ```
@@ -257,7 +256,7 @@ Other values that do not fit, such as `<ele>high</ele>`, are left out, and the
 rest of the file is read. Nothing tells you so unless you pass `onReport`:
 
 ```ts
-const document = parseGpx(xml, fastXmlParserAdapter, {
+const document = parseGpx(xml, saxAdapter, {
   onReport: ({ path, message }) => console.warn(`${path}: ${message}`),
 });
 // /gpx/trk[0]/trkseg[0]/trkpt[7]/ele: expected a number, got "high"
@@ -271,7 +270,7 @@ To turn this off, pass `errors: "throw"`. The first such value then throws an
 `XmlDataError`, and nothing of the file is read:
 
 ```ts
-parseGpx(xml, fastXmlParserAdapter, { errors: "throw" });
+parseGpx(xml, saxAdapter, { errors: "throw" });
 ```
 
 Do so when a file with a part missing is worse than no file, such as when you
@@ -293,8 +292,8 @@ give the `<gpx>` element itself:
 ```ts
 import { buildGpx, parseGpx } from "@gpx-ts/parser/gpx11";
 
-const gpx = parseGpx(xml, fastXmlParserAdapter); // Gpx of @gpx-ts/gpx11
-const again = buildGpx(gpx, fastXmlParserAdapter);
+const gpx = parseGpx(xml, saxAdapter); // Gpx of @gpx-ts/gpx11
+const again = buildGpx(gpx, saxAdapter);
 ```
 
 A document in the namespace of the other version throws. `parseGpxStream` is only

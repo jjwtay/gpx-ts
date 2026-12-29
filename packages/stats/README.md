@@ -4,15 +4,15 @@ Distance, duration, speed and climb of GPX tracks and routes. It has no
 dependencies.
 
 ```sh
-npm install @gpx-ts/stats @gpx-ts/parser @xmlez/adapter-fast-xml-parser
+npm install @gpx-ts/stats @gpx-ts/parser @xmlez/adapter-sax
 ```
 
 ```ts
 import { parseGpx } from "@gpx-ts/parser";
 import { trackStats } from "@gpx-ts/stats";
-import { fastXmlParserAdapter } from "@xmlez/adapter-fast-xml-parser";
+import { saxAdapter } from "@xmlez/adapter-sax";
 
-const { gpx } = parseGpx(xml, fastXmlParserAdapter);
+const { gpx } = parseGpx(xml, saxAdapter);
 for (const track of gpx.trk ?? []) {
   const { distance, movingDuration, elevation } = trackStats(track);
   console.log(`${distance / 1000} km, ${elevation?.gain ?? 0} m up`);

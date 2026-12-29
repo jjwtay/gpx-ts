@@ -15,7 +15,7 @@ import { versionOf } from "./version.js";
  * It does not check that the document is GPX.
  *
  * @param xml - The GPX document.
- * @param adapter - Parses the XML, such as `fastXmlParserAdapter` from `@xmlez/adapter-fast-xml-parser`.
+ * @param adapter - Parses the XML, such as `saxAdapter` from `@xmlez/adapter-sax`.
  * @returns The version {@link parseGpx} reads the document as.
  * @throws What the adapter throws when `xml` is not well-formed.
  *

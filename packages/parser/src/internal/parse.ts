@@ -26,7 +26,7 @@ import { versionOf } from "./version.js";
  * the other one.
  *
  * @param xml - The GPX document.
- * @param adapter - Parses the XML, such as `fastXmlParserAdapter` from `@xmlez/adapter-fast-xml-parser`.
+ * @param adapter - Parses the XML, such as `saxAdapter` from `@xmlez/adapter-sax`.
  * @param options - How a document that is not valid GPX is read; see {@link ParseGpxOptions}.
  * @returns The document with its version; see {@link GpxDocument}.
  * @throws `XmlDataError` from `@xmlez/adapter` when the root element is not
@@ -37,10 +37,10 @@ import { versionOf } from "./version.js";
  *
  * @example
  * ```ts
- * import { fastXmlParserAdapter } from "@xmlez/adapter-fast-xml-parser";
+ * import { saxAdapter } from "@xmlez/adapter-sax";
  * import { parseGpx } from "@gpx-ts/parser";
  *
- * const document = parseGpx(xml, fastXmlParserAdapter);
+ * const document = parseGpx(xml, saxAdapter);
  * if (document.version === "1.1") {
  *   document.gpx.metadata?.name; // Gpx of @gpx-ts/gpx11
  * } else {
@@ -51,10 +51,10 @@ import { versionOf } from "./version.js";
  * @example
  * Being told what is left out, or throwing instead:
  * ```ts
- * parseGpx(xml, fastXmlParserAdapter, {
+ * parseGpx(xml, saxAdapter, {
  *   onReport: ({ path, message }) => console.warn(`${path}: ${message}`),
  * });
- * parseGpx(xml, fastXmlParserAdapter, { errors: "throw" });
+ * parseGpx(xml, saxAdapter, { errors: "throw" });
  * ```
  */
 export function parseGpx(xml: string, adapter: XmlAdapter, options?: ParseGpxOptions): GpxDocument {

@@ -11,17 +11,17 @@ import { writeOptions } from "./write-options.js";
  * It is written with `version="1.0"`, whatever `version` it has.
  *
  * @param gpx - The `<gpx>` root element, typed by `@gpx-ts/gpx10`.
- * @param adapter - Serializes the XML, such as `fastXmlParserAdapter` from `@xmlez/adapter-fast-xml-parser`.
+ * @param adapter - Serializes the XML, such as `saxAdapter` from `@xmlez/adapter-sax`.
  * @param options - How the XML is written; see {@link BuildGpxOptions}.
  * @returns The XML, without an XML declaration.
  * @throws `TypeError` when the `prefix` cannot be used; see {@link BuildGpxOptions.prefix}.
  *
  * @example
  * ```ts
- * import { fastXmlParserAdapter } from "@xmlez/adapter-fast-xml-parser";
+ * import { saxAdapter } from "@xmlez/adapter-sax";
  * import { buildGpx } from "@gpx-ts/parser/gpx10";
  *
- * const xml = buildGpx(gpx, fastXmlParserAdapter);
+ * const xml = buildGpx(gpx, saxAdapter);
  * ```
  */
 export function buildGpx(gpx: Gpx, adapter: XmlAdapter, options?: BuildGpxOptions): string {

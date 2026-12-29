@@ -4,7 +4,7 @@ Converts GPX to [GeoJSON](https://datatracker.ietf.org/doc/html/rfc7946) and
 back, with times, heart rate, power and line styles.
 
 ```sh
-npm install @gpx-ts/geojson @gpx-ts/parser @xmlez/adapter-fast-xml-parser
+npm install @gpx-ts/geojson @gpx-ts/parser @xmlez/adapter-sax
 ```
 
 ## GPX to GeoJSON
@@ -12,9 +12,9 @@ npm install @gpx-ts/geojson @gpx-ts/parser @xmlez/adapter-fast-xml-parser
 ```ts
 import { toGeoJson } from "@gpx-ts/geojson";
 import { parseGpx } from "@gpx-ts/parser";
-import { fastXmlParserAdapter } from "@xmlez/adapter-fast-xml-parser";
+import { saxAdapter } from "@xmlez/adapter-sax";
 
-const geojson = toGeoJson(parseGpx(xml, fastXmlParserAdapter));
+const geojson = toGeoJson(parseGpx(xml, saxAdapter));
 ```
 
 It takes documents of both GPX versions. There is a feature for each track,
@@ -58,7 +58,7 @@ const document = fromGeoJson(geojson, {
   metadata: { name: "Morning ride" },
   onReport: ({ path, message }) => console.warn(`${path}: ${message}`),
 });
-const xml = buildGpx(document, fastXmlParserAdapter);
+const xml = buildGpx(document, saxAdapter);
 ```
 
 It takes a geometry, a feature or a collection of features, and gives GPX 1.1.

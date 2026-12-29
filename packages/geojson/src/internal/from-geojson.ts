@@ -255,10 +255,10 @@ function addFeature(
  * ```ts
  * import { fromGeoJson } from "@gpx-ts/geojson";
  * import { buildGpx } from "@gpx-ts/parser";
- * import { fastXmlParserAdapter } from "@xmlez/adapter-fast-xml-parser";
+ * import { saxAdapter } from "@xmlez/adapter-sax";
  *
  * const document = fromGeoJson(geojson, { creator: "my app" });
- * const xml = buildGpx(document, fastXmlParserAdapter);
+ * const xml = buildGpx(document, saxAdapter);
  * ```
  */
 export function fromGeoJson(

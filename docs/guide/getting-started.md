@@ -5,15 +5,16 @@ the XML itself; any adapter of [xmlez](https://jjwtay.github.io/xmlez/guide/adap
 works.
 
 ```sh
-npm install @gpx-ts/parser @xmlez/adapter-domparser       # for a web page
-npm install @gpx-ts/parser @xmlez/adapter-fast-xml-parser # for Node.js
+npm install @gpx-ts/parser @xmlez/adapter-domparser # for a web page
+npm install @gpx-ts/parser @xmlez/adapter-sax       # for Node.js
 ```
 
 The packages are ES modules only: load them with `import` or `import()`. There
 is no CommonJS build, and `require` does not work.
 
 The adapters give the same documents for well-formed GPX, apart from rare cases.
-For large files there is a faster one, `@xmlez/adapter-sax`. See
+`@xmlez/adapter-sax` needs Node.js 22 or later. For Node.js 20, or for files
+with mistakes in the XML itself, there is `@xmlez/adapter-fast-xml-parser`. See
 [Choosing an XML adapter](/packages/parser#choosing-an-xml-adapter).
 
 ## Parse a document
@@ -32,7 +33,7 @@ async function readGpx(file: File) {
 }
 ```
 
-In Node.js, use `await readFile(path, "utf8")` and `fastXmlParserAdapter`, as in
+In Node.js, use `await readFile(path, "utf8")` and `saxAdapter`, as in
 the examples below.
 
 `parseGpx` returns the `<gpx>` element together with the version it was read
@@ -108,7 +109,7 @@ const xml = buildGpx(
       trk: [{ trkseg: [{ trkpt: [{ lat: 47.644548, lon: -122.326897, ele: 4.46 }] }] }],
     },
   },
-  fastXmlParserAdapter,
+  saxAdapter,
 );
 ```
 
@@ -121,5 +122,5 @@ the code for the other version, which matters for the size of a bundle.
 ```ts
 import { parseGpx } from "@gpx-ts/parser/gpx11";
 
-const gpx = parseGpx(xml, fastXmlParserAdapter); // Gpx of @gpx-ts/gpx11
+const gpx = parseGpx(xml, saxAdapter); // Gpx of @gpx-ts/gpx11
 ```

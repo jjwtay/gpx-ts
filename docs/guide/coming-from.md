@@ -6,7 +6,7 @@ What changes when a program moves to gpx-ts from
 their versions 7.1.4 and 1.2.1.
 
 With either one, the XML parser is something that you pass in, as an _adapter_:
-`domParserAdapter` in a web page, and `fastXmlParserAdapter` in Node.js. See
+`domParserAdapter` in a web page, and `saxAdapter` in Node.js. See
 [Getting started](/guide/getting-started).
 
 ## From togeojson
