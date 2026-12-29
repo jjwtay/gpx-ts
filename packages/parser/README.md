@@ -153,6 +153,45 @@ For example, `&nbsp;` is an error, which `fastXmlParserAdapter` reads. Its
 [documentation](https://jjwtay.github.io/xmlez/packages/adapter-sax) lists every
 difference.
 
+### Reading a file in pieces
+
+`parseGpx` reads the whole file in one step. A track with 200,000 points can
+take seconds, in which a page or a worker does nothing else. `parseGpxStream`
+reads it in pieces instead, while it is still loading:
+
+```ts
+import { parseGpxStream } from "@gpx-ts/parser";
+
+const response = await fetch("https://example.com/long-ride.gpx");
+const segments = [];
+
+for await (const { gpx, continues } of parseGpxStream(response.body ?? [], saxAdapter)) {
+  const parts = (gpx.trk ?? []).flatMap(({ trkseg = [] }) => trkseg);
+  for (const [at, { trkpt = [] }] of parts.entries()) {
+    if (at === 0 && continues === "trkseg") {
+      segments.at(-1)?.push(...trkpt); // the segment of the piece before goes on
+    } else {
+      segments.push([...trkpt]);
+    }
+  }
+}
+```
+
+- Each piece is a small document, as `parseGpx` gives it, with the next points
+  of the file. It takes a few milliseconds to read. No point comes twice.
+- `continues` says what goes on from the piece before: `"trkseg"`, `"trk"` or
+  `"rte"`. It is always the first one of the piece. A track or route that goes on
+  has its name, and all else that was read of it, in each piece.
+- The metadata of the file is in each piece as well, once it has been read.
+- `break` stops reading, and cancels the stream.
+- `pieceLength` sets how many characters of the file a piece has, 65,536 when it
+  is not given. `maxPieceLength` limits the memory that a file can take that has
+  one very long element; set it lower for files of strangers.
+- All options of `parseGpx` work too. An error comes with the piece that it is
+  in, after those before it.
+
+It works with every adapter, and with a string or any chunks of text or bytes.
+
 ## Which version a document is
 
 Each version has an XML namespace of its own, which decides:
@@ -258,7 +297,8 @@ const gpx = parseGpx(xml, fastXmlParserAdapter); // Gpx of @gpx-ts/gpx11
 const again = buildGpx(gpx, fastXmlParserAdapter);
 ```
 
-A document in the namespace of the other version throws.
+A document in the namespace of the other version throws. `parseGpxStream` is only
+in `@gpx-ts/parser`, for both versions.
 
 ## Round trips
 
