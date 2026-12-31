@@ -31,6 +31,14 @@ Everything under `packages/*/src/generated/` is written by
 and run the script again. `npm run generate:check`, part of `npm run check`,
 fails when the committed modules are out of date.
 
+The packages accept `@xmlez/adapter` from the version that generated the parsers
+up to 1.0, such as `>=0.21.1 <1.0.0`: xmlez
+[promises](https://github.com/jjwtay/xmlez#versions) that parsers which an
+earlier version generated keep working until then. When an update of
+`@xmlez/xml-docs` changes the generated parsers, raise the lower limit to that
+version in every `packages/*/package.json` that has it, and in the README of
+`@gpx-ts/parser`. When it changes nothing, leave the limit as it is.
+
 The schemas in `schemas/<host>/<path>` are unmodified copies of the published
 files, laid out by their URL. To add a schema, save it at the path of its URL
 and add a target to `scripts/generate/targets.ts`.
