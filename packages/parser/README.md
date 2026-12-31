@@ -152,6 +152,22 @@ The [documentation](https://jjwtay.github.io/xmlez/packages/adapter-sax) of
 `saxAdapter` lists every difference. In a browser, `fastXmlParserAdapter` can
 fail to load with `Buffer is not defined`, depending on the bundler.
 
+### Which version of an adapter
+
+Every version of the adapters from 0.21.1 up to 1.0 works, so you can update
+them without waiting for a new version of this package.
+
+Each adapter needs exactly its own version of `@xmlez/adapter`, which has the
+types and errors that all of them share. When you keep an adapter that is not the
+latest, npm can install two versions of it. GPX is still read and written, but
+`error instanceof XmlParseError` can be `false`. See which versions there are,
+and make them one:
+
+```sh
+npm ls @xmlez/adapter
+npm dedupe
+```
+
 ### Reading a file in pieces
 
 `parseGpx` reads the whole file in one step. A track with 200,000 points can
